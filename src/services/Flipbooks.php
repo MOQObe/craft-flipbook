@@ -130,6 +130,7 @@ class Flipbooks extends Component
                 'allow' => 'fullscreen',
                 'allowfullscreen' => true,
                 'loading' => 'lazy',
+                'data-nosnippet' => true,
             ]));
         }
 
@@ -142,6 +143,7 @@ class Flipbooks extends Component
             'height' => $options['height'] ?? null,
             'fit' => ! empty($options['fit']) ? true : null,
             'deeplink' => ! empty($options['deeplink']) ? true : null,
+            'data-nosnippet' => true,
         ];
 
         return Template::raw(Html::tag('moqo-flipbook', '', array_filter($attributes, function ($v) {
