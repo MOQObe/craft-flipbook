@@ -1,4 +1,4 @@
-# MOQO Flipbook voor Craft CMS
+# MOQO Flipbook voor Craft CMS (1.x, Craft 3)
 
 Maakt flipbooks van PDF-assets via de centrale dienst (flipbook.moqo.be). Een flipbook is een eigen element:
 

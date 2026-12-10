@@ -4,8 +4,8 @@
   "type": "craft-plugin",
   "license": "proprietary",
   "require": {
-    "php": "^8.0.2",
-    "craftcms/cms": "^4.0 || ^5.0"
+    "php": ">=7.2.5",
+    "craftcms/cms": "^3.7"
   },
   "autoload": {
     "psr-4": {

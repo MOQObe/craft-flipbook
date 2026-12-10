@@ -2,45 +2,45 @@
 
 namespace moqo\flipbook\models;
 
+use Craft;
 use craft\base\Model;
-use craft\helpers\App;
 
 class Settings extends Model
 {
-    /** Base URL of the central service. */
-    public string $apiUrl = 'https://flipbook.moqo.be';
+    /** @var string Base URL of the central service. */
+    public $apiUrl = 'https://flipbook.moqo.be';
 
-    /** API key of this site/account. Use an environment variable, e.g. $FLIPBOOK_API_KEY. */
-    public string $apiKey = '$FLIPBOOK_API_KEY';
+    /** @var string API key of this site/account. Use an environment variable, e.g. $FLIPBOOK_API_KEY. */
+    public $apiKey = '$FLIPBOOK_API_KEY';
 
-    /** Optional: webhook secret of this site on the service, to receive "ready" notifications. */
-    public string $webhookSecret = '';
+    /** @var string Optional webhook secret of this site on the service. */
+    public $webhookSecret = '';
 
-    /** URI format for the flipbook's own page, per site. */
-    public string $uriFormat = 'flipbook/{slug}';
+    /** @var string URI format for the flipbook's own page, per site. */
+    public $uriFormat = 'flipbook/{slug}';
 
-    /** Site template for that page. Empty = the plugin's own template. */
-    public string $template = '';
+    /** @var string Site template for that page. Empty = the plugin's own template. */
+    public $template = '';
 
-    /** Default render mode for {{ flipbook.render() }}: "inline" (web component) or "iframe". */
-    public string $defaultMode = 'inline';
+    /** @var string Default render mode: "inline" (web component) or "iframe". */
+    public $defaultMode = 'inline';
 
     public function getApiUrl(): string
     {
-        return rtrim((string) App::parseEnv($this->apiUrl), '/');
+        return rtrim((string) Craft::parseEnv($this->apiUrl), '/');
     }
 
     public function getApiKey(): string
     {
-        return (string) App::parseEnv($this->apiKey);
+        return (string) Craft::parseEnv($this->apiKey);
     }
 
     public function getWebhookSecret(): string
     {
-        return (string) App::parseEnv($this->webhookSecret);
+        return (string) Craft::parseEnv($this->webhookSecret);
     }
 
-    protected function defineRules(): array
+    public function rules()
     {
         return [
             [['apiUrl', 'apiKey', 'uriFormat'], 'required'],

@@ -14,7 +14,8 @@ use RuntimeException;
  */
 class Api extends Component
 {
-    private ?Client $client = null;
+    /** @var Client|null */
+    private $client;
 
     public function isConfigured(): bool
     {
@@ -26,7 +27,6 @@ class Api extends Component
         return Plugin::getInstance()->getSettings()->getApiUrl().'/viewer/v1/moqo-flipbook.js';
     }
 
-    /** Upload a PDF and create a flipbook. Returns the API's flipbook data. */
     public function create(string $pdfPath, string $filename, array $data): array
     {
         return $this->request('POST', 'flipbooks', ['multipart' => $this->multipart($pdfPath, $filename, $data)]);
@@ -47,7 +47,7 @@ class Api extends Component
         return $this->request('GET', "flipbooks/$remoteId");
     }
 
-    public function delete(string $remoteId): void
+    public function delete(string $remoteId)
     {
         $this->request('DELETE', "flipbooks/$remoteId");
     }
@@ -62,7 +62,7 @@ class Api extends Component
         return $this->request('PATCH', 'site', ['json' => $data]);
     }
 
-    public function uploadFont(string $path, string $filename, ?string $name = null): array
+    public function uploadFont(string $path, string $filename, string $name = null): array
     {
         $parts = [['name' => 'font', 'contents' => fopen($path, 'rb'), 'filename' => $filename]];
         if ($name) {
@@ -87,7 +87,6 @@ class Api extends Component
         return $parts;
     }
 
-    /** ['settings' => ['zoom' => true]] => ['settings[zoom]' => true] */
     private function flatten(array $data, string $prefix = ''): array
     {
         $out = [];
@@ -110,14 +109,16 @@ class Api extends Component
             throw new RuntimeException(Craft::t('flipbook', 'Er is nog geen API-sleutel ingesteld voor Flipbook.'));
         }
 
-        $this->client ??= Craft::createGuzzleClient([
-            'base_uri' => $settings->getApiUrl().'/api/v1/',
-            'timeout' => 300,
-            'headers' => [
-                'Authorization' => 'Bearer '.$settings->getApiKey(),
-                'Accept' => 'application/json',
-            ],
-        ]);
+        if ($this->client === null) {
+            $this->client = Craft::createGuzzleClient([
+                'base_uri' => $settings->getApiUrl().'/api/v1/',
+                'timeout' => 300,
+                'headers' => [
+                    'Authorization' => 'Bearer '.$settings->getApiKey(),
+                    'Accept' => 'application/json',
+                ],
+            ]);
+        }
 
         try {
             $response = $this->client->request($method, $path, $options);
@@ -127,7 +128,7 @@ class Api extends Component
             if (! empty($body['errors'])) {
                 $message .= ' '.implode(' ', array_merge(...array_values($body['errors'])));
             }
-            throw new RuntimeException('Flipbook-API: '.$message, $e->getCode(), $e);
+            throw new RuntimeException('Flipbook-API: '.$message, (int) $e->getCode(), $e);
         }
 
         if ($response->getStatusCode() === 204) {

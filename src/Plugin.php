@@ -30,23 +30,18 @@ use yii\base\Event;
  */
 class Plugin extends BasePlugin
 {
-    public string $schemaVersion = '1.0.0';
-    public bool $hasCpSettings = true;
-    public bool $hasCpSection = true;
+    public $schemaVersion = '1.0.0';
+    public $hasCpSettings = true;
+    public $hasCpSection = true;
 
-    public static function config(): array
-    {
-        return [
-            'components' => [
-                'api' => Api::class,
-                'flipbooks' => Flipbooks::class,
-            ],
-        ];
-    }
-
-    public function init(): void
+    public function init()
     {
         parent::init();
+
+        $this->setComponents([
+            'api' => Api::class,
+            'flipbooks' => Flipbooks::class,
+        ]);
 
         Event::on(Elements::class, Elements::EVENT_REGISTER_ELEMENT_TYPES, function (RegisterComponentTypesEvent $e) {
             $e->types[] = Flipbook::class;
@@ -61,12 +56,9 @@ class Plugin extends BasePlugin
         });
 
         Event::on(UserPermissions::class, UserPermissions::EVENT_REGISTER_PERMISSIONS, function (RegisterUserPermissionsEvent $e) {
-            $e->permissions[] = [
-                'heading' => 'Flipbook',
-                'permissions' => [
-                    'flipbook-manage' => ['label' => Craft::t('flipbook', 'Flipbooks beheren')],
-                    'flipbook-style' => ['label' => Craft::t('flipbook', 'Huisstijl van de flipbooks aanpassen')],
-                ],
+            $e->permissions['Flipbook'] = [
+                'flipbook-manage' => ['label' => Craft::t('flipbook', 'Flipbooks beheren')],
+                'flipbook-style' => ['label' => Craft::t('flipbook', 'Huisstijl van de flipbooks aanpassen')],
             ];
         });
 
@@ -83,7 +75,7 @@ class Plugin extends BasePlugin
         });
     }
 
-    public function getCpNavItem(): ?array
+    public function getCpNavItem()
     {
         $item = parent::getCpNavItem();
         $item['label'] = 'Flipbooks';
@@ -98,12 +90,12 @@ class Plugin extends BasePlugin
         return $item;
     }
 
-    protected function createSettingsModel(): ?Model
+    protected function createSettingsModel()
     {
         return new Settings();
     }
 
-    protected function settingsHtml(): ?string
+    protected function settingsHtml()
     {
         return Craft::$app->getView()->renderTemplate('flipbook/_settings/index', ['settings' => $this->getSettings()]);
     }

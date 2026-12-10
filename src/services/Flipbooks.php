@@ -4,9 +4,10 @@ namespace moqo\flipbook\services;
 
 use Craft;
 use craft\base\Component;
-use craft\helpers\DateTimeHelper;
+use craft\elements\Asset;
 use craft\helpers\Db;
 use craft\helpers\Html;
+use craft\helpers\Json;
 use craft\helpers\Template;
 use moqo\flipbook\elements\Flipbook;
 use moqo\flipbook\Plugin;
@@ -17,9 +18,9 @@ class Flipbooks extends Component
 {
     /**
      * Send the flipbook to the service: upload the PDF the first time, replace it when the asset changed,
-     * and always push title, features and branding. Stores the result on the element (without re-saving it).
+     * and always push title, features and branding.
      */
-    public function sync(Flipbook $flipbook, bool $pdfChanged): void
+    public function sync(Flipbook $flipbook, bool $pdfChanged)
     {
         $api = Plugin::getInstance()->api;
         $payload = [
@@ -31,14 +32,20 @@ class Flipbooks extends Component
 
         try {
             if (! $flipbook->remoteId) {
-                $asset = $flipbook->getAsset() ?? throw new RuntimeException(Craft::t('flipbook', 'Kies een PDF.'));
-                $data = $this->withLocalCopy($asset, fn ($path) => $api->create($path, $asset->filename, array_filter($payload, fn ($v) => $v !== [])));
+                $asset = $this->requireAsset($flipbook);
+                $data = $this->withLocalCopy($asset, function ($path) use ($api, $asset, $payload) {
+                    return $api->create($path, $asset->filename, array_filter($payload, function ($v) {
+                        return $v !== [];
+                    }));
+                });
             } else {
                 if ($pdfChanged) {
-                    $asset = $flipbook->getAsset() ?? throw new RuntimeException(Craft::t('flipbook', 'Kies een PDF.'));
-                    $this->withLocalCopy($asset, fn ($path) => $api->replace($flipbook->remoteId, $path, $asset->filename));
+                    $asset = $this->requireAsset($flipbook);
+                    $remoteId = $flipbook->remoteId;
+                    $this->withLocalCopy($asset, function ($path) use ($api, $asset, $remoteId) {
+                        return $api->replace($remoteId, $path, $asset->filename);
+                    });
                 }
-                // Send every known key so cleared overrides (null) fall back to the account style on the service.
                 $payload['settings'] = $this->overrides($flipbook->features, Flipbook::FEATURES, true);
                 $payload['branding'] = $this->overrides($flipbook->branding, Flipbook::BRANDING, true);
                 $data = $api->update($flipbook->remoteId, $payload);
@@ -54,30 +61,7 @@ class Flipbooks extends Component
         $this->store($flipbook);
     }
 
-    /** Colour pickers may send "0b3d5c", "#0b3d5c" or "##0b3d5c". */
-    public static function color(mixed $value): ?string
-    {
-        $value = ltrim(trim((string) $value), '#');
-        if ($value === '') {
-            return null;
-        }
-
-        return $value === 'transparent' ? $value : '#'.strtolower($value);
-    }
-
-    /** Volumes can be remote (S3...): work on a temporary local copy and clean it up. */
-    private function withLocalCopy(\craft\elements\Asset $asset, callable $fn): mixed
-    {
-        $path = $asset->getCopyOfFile();
-        try {
-            return $fn($path);
-        } finally {
-            @unlink($path);
-        }
-    }
-
-    /** Fetch the current status from the service. */
-    public function refresh(Flipbook $flipbook): void
+    public function refresh(Flipbook $flipbook)
     {
         if (! $flipbook->remoteId) {
             return;
@@ -86,8 +70,7 @@ class Flipbooks extends Component
         $this->store($flipbook);
     }
 
-    /** Refresh at most every 15 seconds while the service is still converting. */
-    public function refreshIfBusy(Flipbook $flipbook): void
+    public function refreshIfBusy(Flipbook $flipbook)
     {
         if (! $flipbook->remoteId || in_array($flipbook->remoteStatus, [Flipbook::STATUS_READY, Flipbook::STATUS_FAILED], true)) {
             return;
@@ -105,13 +88,13 @@ class Flipbooks extends Component
         }
     }
 
-    /** Apply a webhook or API payload to the matching element. */
-    public function applyRemote(array $data): ?Flipbook
+    /** @return Flipbook|null */
+    public function applyRemote(array $data)
     {
         if (empty($data['id'])) {
             return null;
         }
-        $flipbook = Flipbook::find()->remoteId($data['id'])->status(null)->one();
+        $flipbook = Flipbook::find()->remoteId($data['id'])->anyStatus()->one();
         if ($flipbook) {
             $this->apply($flipbook, $data);
             $this->store($flipbook);
@@ -125,13 +108,14 @@ class Flipbooks extends Component
         $this->refreshIfBusy($flipbook);
         $settings = Plugin::getInstance()->getSettings();
         $mode = $options['mode'] ?? $settings->defaultMode;
+        $class = $options['class'] ?? null;
 
         if (! $flipbook->getIsReady()) {
             $text = $flipbook->remoteStatus === Flipbook::STATUS_FAILED
                 ? Craft::t('flipbook', 'Dit flipbook kon niet gemaakt worden.')
                 : Craft::t('flipbook', 'Dit flipbook wordt nog klaargemaakt. Probeer het zo meteen opnieuw.');
 
-            return Template::raw(Html::tag('div', Html::encode($text), ['class' => array_filter(['flipbook-pending', $options['class'] ?? null])]));
+            return Template::raw(Html::tag('div', Html::encode($text), ['class' => array_filter(['flipbook-pending', $class])]));
         }
 
         if ($mode === 'iframe') {
@@ -142,24 +126,59 @@ class Flipbooks extends Component
                 'src' => $src,
                 'title' => $flipbook->title,
                 'style' => $style,
-                'class' => $options['class'] ?? null,
+                'class' => $class,
                 'allow' => 'fullscreen',
                 'allowfullscreen' => true,
                 'loading' => 'lazy',
             ]));
         }
 
-        $view = Craft::$app->getView();
-        $view->registerJsFile(Plugin::getInstance()->api->viewerScriptUrl(), ['defer' => true], 'moqo-flipbook');
+        Craft::$app->getView()->registerJsFile(Plugin::getInstance()->api->viewerScriptUrl(), ['defer' => true], 'moqo-flipbook');
 
-        return Template::raw(Html::tag('moqo-flipbook', '', array_filter([
+        $attributes = [
             'src' => $flipbook->getManifestUrl(),
-            'class' => $options['class'] ?? null,
+            'class' => $class,
             'page' => isset($options['page']) ? (int) $options['page'] : null,
             'height' => $options['height'] ?? null,
             'fit' => ! empty($options['fit']) ? true : null,
             'deeplink' => ! empty($options['deeplink']) ? true : null,
-        ], fn ($v) => $v !== null)));
+        ];
+
+        return Template::raw(Html::tag('moqo-flipbook', '', array_filter($attributes, function ($v) {
+            return $v !== null;
+        })));
+    }
+
+    /** Colour pickers may send "0b3d5c", "#0b3d5c" or "##0b3d5c". */
+    public static function color($value)
+    {
+        $value = ltrim(trim((string) $value), '#');
+        if ($value === '') {
+            return null;
+        }
+
+        return $value === 'transparent' ? $value : '#'.strtolower($value);
+    }
+
+    private function requireAsset(Flipbook $flipbook): Asset
+    {
+        $asset = $flipbook->getAsset();
+        if (! $asset) {
+            throw new RuntimeException(Craft::t('flipbook', 'Kies een PDF.'));
+        }
+
+        return $asset;
+    }
+
+    /** Volumes can be remote (S3...): work on a temporary local copy and clean it up. */
+    private function withLocalCopy(Asset $asset, callable $fn)
+    {
+        $path = $asset->getCopyOfFile();
+        try {
+            return $fn($path);
+        } finally {
+            @unlink($path);
+        }
     }
 
     private function aspectRatio(Flipbook $flipbook): string
@@ -171,7 +190,6 @@ class Flipbooks extends Component
         return '4 / 3';
     }
 
-    /** Keep only known keys; with $includeNulls every key is sent (null resets on the service). */
     private function overrides(array $values, array $keys, bool $includeNulls = false): array
     {
         $out = [];
@@ -187,7 +205,7 @@ class Flipbooks extends Component
         return $out;
     }
 
-    private function apply(Flipbook $flipbook, array $data): void
+    private function apply(Flipbook $flipbook, array $data)
     {
         if (! $data) {
             return;
@@ -200,10 +218,10 @@ class Flipbooks extends Component
         if (isset($data['urls'])) {
             $flipbook->urls = array_merge($data['urls'], ['embed_code' => $data['embed_code'] ?? null]);
         }
-        $flipbook->syncedAt = DateTimeHelper::now();
+        $flipbook->syncedAt = new \DateTime();
     }
 
-    private function store(Flipbook $flipbook): void
+    private function store(Flipbook $flipbook)
     {
         if (! $flipbook->id) {
             return;
@@ -213,10 +231,10 @@ class Flipbooks extends Component
             'remoteStatus' => $flipbook->remoteStatus,
             'remoteVersion' => $flipbook->remoteVersion,
             'pageCount' => $flipbook->pageCount,
-            'urls' => $flipbook->urls,
+            'urls' => Json::encode($flipbook->urls ?: new \stdClass()),
             'error' => $flipbook->error,
             'syncedAt' => Db::prepareDateForDb($flipbook->syncedAt),
-        ], ['id' => $flipbook->id]);
+        ], ['id' => $flipbook->id], [], false);
         Craft::$app->getElements()->invalidateCachesForElement($flipbook);
     }
 }

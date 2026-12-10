@@ -5,32 +5,28 @@ namespace moqo\flipbook\elements\db;
 use craft\elements\db\ElementQuery;
 use craft\helpers\Db;
 
-/**
- * @method \moqo\flipbook\elements\Flipbook[]|array all($db = null)
- * @method \moqo\flipbook\elements\Flipbook|array|null one($db = null)
- */
 class FlipbookQuery extends ElementQuery
 {
-    public mixed $assetId = null;
-    public mixed $remoteId = null;
-    public mixed $remoteStatus = null;
+    public $assetId;
+    public $remoteId;
+    public $remoteStatus;
 
-    public function assetId(mixed $value): static
+    public function assetId($value)
     {
         $this->assetId = $value;
 
         return $this;
     }
 
-    public function remoteId(mixed $value): static
+    public function remoteId($value)
     {
         $this->remoteId = $value;
 
         return $this;
     }
 
-    /** Filter on the conversion status on the service: queued, processing, ready or failed. */
-    public function remoteStatus(mixed $value): static
+    /** queued, processing, ready or failed */
+    public function remoteStatus($value)
     {
         $this->remoteStatus = $value;
 
@@ -55,7 +51,7 @@ class FlipbookQuery extends ElementQuery
         ]);
 
         if ($this->assetId !== null) {
-            $this->subQuery->andWhere(Db::parseNumericParam('flipbook_flipbooks.assetId', $this->assetId));
+            $this->subQuery->andWhere(Db::parseParam('flipbook_flipbooks.assetId', $this->assetId));
         }
         if ($this->remoteId !== null) {
             $this->subQuery->andWhere(Db::parseParam('flipbook_flipbooks.remoteId', $this->remoteId));

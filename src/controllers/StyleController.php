@@ -6,11 +6,9 @@ use Craft;
 use craft\web\Controller;
 use craft\web\UploadedFile;
 use moqo\flipbook\Plugin;
+use moqo\flipbook\services\Flipbooks;
 use yii\web\Response;
 
-/**
- * The account's favourite style ("huisstijl") and default features, stored on the service for this API key.
- */
 class StyleController extends Controller
 {
     public function beforeAction($action): bool
@@ -36,27 +34,37 @@ class StyleController extends Controller
         return $this->renderTemplate('flipbook/style/_index', ['account' => $account, 'error' => $error]);
     }
 
-    public function actionSave(): ?Response
+    public function actionSave()
     {
         $this->requirePostRequest();
         $api = Plugin::getInstance()->api;
-        $request = $this->request;
+        $request = Craft::$app->getRequest();
 
         $settings = [];
         foreach ((array) $request->getBodyParam('features', []) as $key => $value) {
-            $settings[$key] = match ($value) {
-                '1' => true, '0' => false, '' => null,
-                default => $key === 'start_page' ? (int) $value : $value,
-            };
+            if ($value === '1') {
+                $settings[$key] = true;
+            } elseif ($value === '0') {
+                $settings[$key] = false;
+            } elseif ($value === '') {
+                $settings[$key] = null;
+            } else {
+                $settings[$key] = $key === 'start_page' ? (int) $value : $value;
+            }
         }
         $branding = [];
         foreach ((array) $request->getBodyParam('branding', []) as $key => $value) {
-            $branding[$key] = $value === '' ? null : match ($key) {
-                'line_width', 'radius' => (int) $value,
-                'icon_stroke' => (float) $value,
-                'background', 'toolbar', 'text', 'accent' => \moqo\flipbook\services\Flipbooks::color($value),
-                default => $value,
-            };
+            if ($value === '') {
+                $branding[$key] = null;
+            } elseif (in_array($key, ['line_width', 'radius'], true)) {
+                $branding[$key] = (int) $value;
+            } elseif ($key === 'icon_stroke') {
+                $branding[$key] = (float) $value;
+            } elseif (in_array($key, ['background', 'toolbar', 'text', 'accent'], true)) {
+                $branding[$key] = Flipbooks::color($value);
+            } else {
+                $branding[$key] = $value;
+            }
         }
 
         try {

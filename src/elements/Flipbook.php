@@ -5,7 +5,7 @@ namespace moqo\flipbook\elements;
 use Craft;
 use craft\base\Element;
 use craft\elements\Asset;
-use craft\elements\User;
+use craft\elements\db\ElementQueryInterface;
 use craft\helpers\Db;
 use craft\helpers\Html;
 use craft\helpers\Json;
@@ -15,35 +15,38 @@ use moqo\flipbook\Plugin;
 use Twig\Markup;
 
 /**
- * A flipbook made from a PDF asset. The PDF is converted and served by flipbook.moqo.be; this element keeps the
- * link (remoteId), the chosen features and branding overrides, and gives the flipbook its own URL per site.
+ * A flipbook made from a PDF asset (Craft 3 version). The PDF is converted and served by flipbook.moqo.be.
  */
 class Flipbook extends Element
 {
-    public const STATUS_QUEUED = 'queued';
-    public const STATUS_PROCESSING = 'processing';
-    public const STATUS_READY = 'ready';
-    public const STATUS_FAILED = 'failed';
+    const STATUS_QUEUED = 'queued';
+    const STATUS_PROCESSING = 'processing';
+    const STATUS_READY = 'ready';
+    const STATUS_FAILED = 'failed';
 
-    /** Feature keys that can be set per flipbook (null = account default). */
-    public const FEATURES = ['navigation', 'search', 'fullscreen', 'zoom', 'download', 'single_page', 'cover', 'start_page'];
+    const FEATURES = ['navigation', 'search', 'fullscreen', 'zoom', 'download', 'single_page', 'cover', 'start_page'];
+    const BRANDING = ['background', 'toolbar', 'text', 'accent', 'line_width', 'icon_stroke', 'radius', 'font_family'];
 
-    /** Branding keys that can be overridden per flipbook (null = account style). */
-    public const BRANDING = ['background', 'toolbar', 'text', 'accent', 'line_width', 'icon_stroke', 'radius', 'font_family'];
-
-    public ?int $assetId = null;
-    public ?string $remoteId = null;
-    public ?string $remoteStatus = null;
-    public ?int $remoteVersion = null;
-    public ?int $pageCount = null;
-    /** @var array Overrides only (JSON string when loaded from the database, normalised in init()). */
-    public mixed $features = [];
+    /** @var int|null */
+    public $assetId;
+    /** @var string|null */
+    public $remoteId;
+    /** @var string|null */
+    public $remoteStatus;
+    /** @var int|null */
+    public $remoteVersion;
+    /** @var int|null */
+    public $pageCount;
     /** @var array Overrides only. */
-    public mixed $branding = [];
+    public $features = [];
+    /** @var array Overrides only. */
+    public $branding = [];
     /** @var array view, embed, manifest, cover, cover_thumb, embed_code */
-    public mixed $urls = [];
-    public ?string $error = null;
-    public mixed $syncedAt = null;
+    public $urls = [];
+    /** @var string|null */
+    public $error;
+    /** @var mixed */
+    public $syncedAt;
 
     public static function displayName(): string
     {
@@ -55,18 +58,17 @@ class Flipbook extends Element
         return Craft::t('flipbook', 'Flipbooks');
     }
 
-    public static function refHandle(): ?string
+    public static function refHandle()
     {
         return 'flipbook';
     }
 
-    public static function hasTitles(): bool
+    public static function hasContent(): bool
     {
         return true;
     }
 
-    /** Craft 4 keeps titles in the content table (ignored by Craft 5). */
-    public static function hasContent(): bool
+    public static function hasTitles(): bool
     {
         return true;
     }
@@ -86,28 +88,27 @@ class Flipbook extends Element
         return true;
     }
 
-    public static function find(): FlipbookQuery
+    /** @return FlipbookQuery */
+    public static function find(): ElementQueryInterface
     {
         return new FlipbookQuery(static::class);
     }
 
-    public function init(): void
+    public function init()
     {
         parent::init();
         foreach (['features', 'branding', 'urls'] as $attr) {
-            // JSON columns come back as strings; older rows may be double-encoded.
-            while (is_string($this->$attr)) {
-                $this->$attr = Json::decodeIfJson($this->$attr);
-                if (is_string($this->$attr) && ! str_starts_with(ltrim($this->$attr), '{') && ! str_starts_with(ltrim($this->$attr), '[')) {
-                    $this->$attr = [];
-                }
+            $value = $this->$attr;
+            // JSON columns come back as strings; values may be double-encoded.
+            while (is_string($value)) {
+                $decoded = Json::decodeIfJson($value);
+                $value = $decoded === $value ? [] : $decoded;
             }
-            $this->$attr = (array) $this->$attr;
-            $this->$attr ??= [];
+            $this->$attr = (array) $value;
         }
     }
 
-    protected static function defineSources(string $context): array
+    protected static function defineSources(string $context = null): array
     {
         return [
             ['key' => '*', 'label' => Craft::t('flipbook', 'Alle flipbooks'), 'defaultSort' => ['dateCreated', 'desc']],
@@ -121,6 +122,7 @@ class Flipbook extends Element
     protected static function defineTableAttributes(): array
     {
         return [
+            'title' => ['label' => Craft::t('app', 'Title')],
             'remoteStatus' => ['label' => Craft::t('flipbook', 'Verwerking')],
             'pageCount' => ['label' => Craft::t('flipbook', "Pagina's")],
             'asset' => ['label' => Craft::t('flipbook', 'PDF')],
@@ -140,63 +142,62 @@ class Flipbook extends Element
     {
         return [
             'title' => Craft::t('app', 'Title'),
-            'dateCreated' => Craft::t('app', 'Date Created'),
-            'dateUpdated' => Craft::t('app', 'Date Updated'),
+            'elements.dateCreated' => Craft::t('app', 'Date Created'),
+            'elements.dateUpdated' => Craft::t('app', 'Date Updated'),
         ];
     }
 
-    /** Craft 5 */
-    protected function attributeHtml(string $attribute): string
-    {
-        return $this->customAttributeHtml($attribute) ?? parent::attributeHtml($attribute);
-    }
-
-    /** Craft 4 */
     protected function tableAttributeHtml(string $attribute): string
     {
-        return $this->customAttributeHtml($attribute) ?? parent::tableAttributeHtml($attribute);
-    }
+        switch ($attribute) {
+            case 'remoteStatus':
+                return $this->statusLabelHtml();
+            case 'pageCount':
+                return $this->pageCount ? (string) $this->pageCount : '';
+            case 'asset':
+                $asset = $this->getAsset();
 
-    private function customAttributeHtml(string $attribute): ?string
-    {
-        return match ($attribute) {
-            'remoteStatus' => $this->statusLabelHtml(),
-            'pageCount' => $this->pageCount ? (string) $this->pageCount : '',
-            'asset' => ($asset = $this->getAsset()) ? Html::encode($asset->filename) : '',
-            default => null,
-        };
+                return $asset ? Html::encode($asset->filename) : '';
+        }
+
+        return parent::tableAttributeHtml($attribute);
     }
 
     public function statusLabelHtml(): string
     {
-        [$color, $label] = match ($this->remoteStatus) {
-            self::STATUS_READY => ['green', Craft::t('flipbook', 'Klaar')],
-            self::STATUS_FAILED => ['red', Craft::t('flipbook', 'Mislukt')],
-            self::STATUS_QUEUED, self::STATUS_PROCESSING => ['orange', Craft::t('flipbook', 'Bezig')],
-            default => ['', Craft::t('flipbook', 'Niet verstuurd')],
-        };
+        switch ($this->remoteStatus) {
+            case self::STATUS_READY:
+                $color = 'green';
+                $label = Craft::t('flipbook', 'Klaar');
+                break;
+            case self::STATUS_FAILED:
+                $color = 'red';
+                $label = Craft::t('flipbook', 'Mislukt');
+                break;
+            case self::STATUS_QUEUED:
+            case self::STATUS_PROCESSING:
+                $color = 'orange';
+                $label = Craft::t('flipbook', 'Bezig');
+                break;
+            default:
+                $color = '';
+                $label = Craft::t('flipbook', 'Niet verstuurd');
+        }
 
         return Html::tag('span', '', ['class' => ['status', $color]]).Html::encode($label);
     }
 
-    /** Craft 5 */
-    protected function thumbUrl(int $size): ?string
+    public function getThumbUrl(int $size)
     {
         return $this->urls['cover_thumb'] ?? null;
     }
 
-    /** Craft 4 */
-    public function getThumbUrl(int $size): ?string
-    {
-        return $this->urls['cover_thumb'] ?? null;
-    }
-
-    public function getUriFormat(): ?string
+    public function getUriFormat()
     {
         return Plugin::getInstance()->getSettings()->uriFormat ?: null;
     }
 
-    protected function route(): array|string|null
+    protected function route()
     {
         if (! $this->enabled) {
             return null;
@@ -206,37 +207,18 @@ class Flipbook extends Element
         return ['templates/render', ['template' => $template, 'variables' => ['flipbook' => $this]]];
     }
 
-    protected function cpEditUrl(): ?string
+    public function getIsEditable(): bool
     {
-        return UrlHelper::cpUrl('flipbook/'.$this->id);
+        return Craft::$app->getUser()->checkPermission('flipbook-manage');
     }
 
-    public function getPostEditUrl(): ?string
+    public function getCpEditUrl()
     {
-        return UrlHelper::cpUrl('flipbook');
+        return $this->id ? UrlHelper::cpUrl('flipbook/'.$this->id) : null;
     }
 
-    public function canView(User $user): bool
-    {
-        return $user->can('flipbook-manage');
-    }
-
-    public function canSave(User $user): bool
-    {
-        return $user->can('flipbook-manage');
-    }
-
-    public function canDelete(User $user): bool
-    {
-        return $user->can('flipbook-manage');
-    }
-
-    public function canDuplicate(User $user): bool
-    {
-        return false;
-    }
-
-    public function getAsset(): ?Asset
+    /** @return Asset|null */
+    public function getAsset()
     {
         return $this->assetId ? Craft::$app->getAssets()->getAssetById($this->assetId) : null;
     }
@@ -246,39 +228,36 @@ class Flipbook extends Element
         return $this->remoteStatus === self::STATUS_READY;
     }
 
-    public function getCoverUrl(): ?string
+    public function getCoverUrl()
     {
         return $this->urls['cover'] ?? null;
     }
 
-    public function getViewUrl(): ?string
+    public function getViewUrl()
     {
         return $this->urls['view'] ?? null;
     }
 
-    public function getEmbedUrl(): ?string
+    public function getEmbedUrl()
     {
         return $this->urls['embed'] ?? null;
     }
 
-    public function getManifestUrl(): ?string
+    public function getManifestUrl()
     {
         return $this->urls['manifest'] ?? null;
     }
 
     /**
-     * Render the flipbook.
-     *
      *     {{ flipbook.render() }}
      *     {{ flipbook.render({ mode: 'iframe' }) }}
-     *     {{ flipbook.render({ height: '80vh', page: 3, class: 'my-book' }) }}
      */
     public function render(array $options = []): Markup
     {
         return Plugin::getInstance()->flipbooks->render($this, $options);
     }
 
-    public function afterSave(bool $isNew): void
+    public function afterSave(bool $isNew)
     {
         if (! $this->propagating) {
             Db::upsert('{{%flipbook_flipbooks}}', [
@@ -288,20 +267,19 @@ class Flipbook extends Element
                 'remoteStatus' => $this->remoteStatus,
                 'remoteVersion' => $this->remoteVersion,
                 'pageCount' => $this->pageCount,
-                'features' => $this->features,
-                'branding' => $this->branding,
-                'urls' => $this->urls,
+                'features' => Json::encode($this->features ?: new \stdClass()),
+                'branding' => Json::encode($this->branding ?: new \stdClass()),
+                'urls' => Json::encode($this->urls ?: new \stdClass()),
                 'error' => $this->error,
                 'syncedAt' => Db::prepareDateForDb($this->syncedAt),
-            ]);
+            ], true, [], false);
         }
 
         parent::afterSave($isNew);
     }
 
-    public function afterDelete(): void
+    public function afterDelete()
     {
-        // Only remove the converted flipbook from the service when the element is really gone (not when trashed).
         if ($this->hardDelete && $this->remoteId) {
             try {
                 Plugin::getInstance()->api->delete($this->remoteId);

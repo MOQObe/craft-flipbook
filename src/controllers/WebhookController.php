@@ -14,7 +14,7 @@ use yii\web\Response;
  */
 class WebhookController extends Controller
 {
-    protected array|int|bool $allowAnonymous = ['index'];
+    protected $allowAnonymous = ['index'];
 
     public $enableCsrfValidation = false;
 
@@ -36,7 +36,7 @@ class WebhookController extends Controller
 
         $payload = json_decode($body, true) ?: [];
         $flipbook = Plugin::getInstance()->flipbooks->applyRemote($payload['data'] ?? []);
-        Craft::info('Flipbook-webhook '.($payload['event'] ?? '?').' voor '.($flipbook?->id ?? 'onbekend'), __METHOD__);
+        Craft::info('Flipbook-webhook '.($payload['event'] ?? '?').' voor '.($flipbook ? $flipbook->id : 'onbekend'), __METHOD__);
 
         return $this->asJson(['ok' => true]);
     }

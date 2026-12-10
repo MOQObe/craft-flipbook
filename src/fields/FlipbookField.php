@@ -7,8 +7,6 @@ use craft\fields\BaseRelationField;
 use moqo\flipbook\elements\Flipbook;
 
 /**
- * Relation field to place one or more flipbooks in entries, Matrix blocks, globals...
- *
  *     {% set flipbook = entry.myFlipbookField.one() %}
  *     {{ flipbook ? flipbook.render() }}
  */
@@ -19,12 +17,7 @@ class FlipbookField extends BaseRelationField
         return Craft::t('flipbook', 'Flipbook');
     }
 
-    public static function icon(): string
-    {
-        return 'book-open';
-    }
-
-    public static function elementType(): string
+    protected static function elementType(): string
     {
         return Flipbook::class;
     }
