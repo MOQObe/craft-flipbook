@@ -203,7 +203,7 @@ class Flipbook extends Element
         }
         $template = Plugin::getInstance()->getSettings()->template ?: 'moqo-flipbook/_page';
 
-        return ['templates/render', ['template' => $template, 'variables' => ['flipbook' => $this]]];
+        return ['flipbook/page/show', ['template' => $template, 'variables' => ['flipbook' => $this]]];
     }
 
     protected function cpEditUrl(): ?string

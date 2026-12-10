@@ -32,6 +32,17 @@ FLIPBOOK_API_KEY=fb_...        # sleutel van deze klant op flipbook.moqo.be (php
 
 Daarna in **Instellingen → Plugins → MOQO Flipbook**: URL van de dienst (`https://flipbook.moqo.be`), API-sleutel `$FLIPBOOK_API_KEY`, URI-formaat en eventueel een eigen template.
 
+## Niet vindbaar voor zoekmachines en AI
+
+Flipbooks zijn bewust niet vindbaar:
+
+- de eigen URL van een flipbook stuurt altijd `X-Robots-Tag: noindex, nofollow, noarchive, nosnippet, noimageindex` mee (ook met een eigen template, dus ook als een SEO-plugin `index` zou zetten);
+- flipbooks zijn geen entries en komen dus niet in de sitemap; de plugin zet ook niets in robots.txt (dat zou de URL's juist verraden);
+- crawlers van AI-bedrijven (GPTBot, ClaudeBot, PerplexityBot, CCBot, ...) krijgen een 403, zowel op de site als op flipbook.moqo.be (pagina's, afbeeldingen en tekst);
+- de pagina-afbeeldingen en tekst komen van flipbook.moqo.be, dat overal `noindex, noimageindex` meestuurt. Een ingesloten flipbook in een entry maakt de entry zelf dus niet rijker voor Google.
+
+Een link blijft wel deelbaar: wie hem krijgt, kan het flipbook openen.
+
 ## Gebruik in templates
 
 ```twig
