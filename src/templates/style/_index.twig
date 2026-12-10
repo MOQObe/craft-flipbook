@@ -1,0 +1,106 @@
+{% extends '_layouts/cp' %}
+{% import '_includes/forms' as forms %}
+{% import _self as m %}
+
+{% set title = 'Huisstijl'|t('flipbook') %}
+{% set selectedSubnavItem = 'style' %}
+{% set fullPageForm = account is not null %}
+{% set mainFormAttributes = { enctype: 'multipart/form-data' } %}
+{% set s = account.overrides.settings ?? {} %}
+{% set b = account.overrides.branding ?? {} %}
+{% set d = account.defaults.branding ?? {} %}
+{% set ds = account.defaults.settings ?? {} %}
+
+{% macro boolSelect(label, key, current, default) %}
+    {% import '_includes/forms' as forms %}
+    {{ forms.selectField({
+        label: label,
+        id: 'features-' ~ key,
+        name: 'features[' ~ key ~ ']',
+        value: current is same as(true) ? '1' : (current is same as(false) ? '0' : ''),
+        options: [
+            { label: 'Platformstandaard ({value})'|t('flipbook', { value: default ? 'aan'|t('flipbook') : 'uit'|t('flipbook') }), value: '' },
+            { label: 'Aan'|t('flipbook'), value: '1' },
+            { label: 'Uit'|t('flipbook'), value: '0' },
+        ],
+    }) }}
+{% endmacro %}
+
+{% block actionButton %}
+    {% if account %}<button type="submit" class="btn submit">{{ 'Save'|t('app') }}</button>{% endif %}
+{% endblock %}
+
+{% block content %}
+    {% if not account %}
+        <p class="error">{{ 'De flipbookdienst is niet bereikbaar: {error}'|t('flipbook', { error: error }) }}</p>
+        <p><a href="{{ url('settings/plugins/flipbook') }}">{{ 'Controleer de URL en API-sleutel in de instellingen.'|t('flipbook') }}</a></p>
+    {% else %}
+        {{ actionInput('flipbook/style/save') }}
+        {{ redirectInput('flipbook/style') }}
+
+        <p class="light">{{ 'Deze stijl en functies gelden voor alle flipbooks van dit account ({name}), ook de bestaande. Per flipbook kan je er nog van afwijken.'|t('flipbook', { name: account.name }) }}</p>
+
+        <h2>{{ 'Kleuren'|t('flipbook') }}</h2>
+        <div class="flex flex-wrap" style="gap: 0 24px; align-items: flex-start;">
+            {% for key, label in {
+                background: 'Achtergrond'|t('flipbook'),
+                toolbar: 'Balk en panelen'|t('flipbook'),
+                text: 'Tekst en iconen'|t('flipbook'),
+                accent: 'Accent'|t('flipbook'),
+            } %}
+                {{ forms.colorField({
+                    label: label,
+                    instructions: 'Leeg = {value}'|t('flipbook', { value: d[key] ?? '' }),
+                    id: 'branding-' ~ key,
+                    name: 'branding[' ~ key ~ ']',
+                    value: b[key] ?? '',
+                }) }}
+            {% endfor %}
+        </div>
+
+        <h2>{{ 'Lijnen en vormen'|t('flipbook') }}</h2>
+        <div class="flex flex-wrap" style="gap: 0 24px; align-items: flex-start;">
+            {{ forms.textField({ label: 'Lijndikte slider (1-8 px)'|t('flipbook'), type: 'number', min: 1, max: 8, size: 6, id: 'branding-line_width', name: 'branding[line_width]', value: b.line_width ?? '', placeholder: d.line_width ?? '' }) }}
+            {{ forms.textField({ label: 'Lijndikte iconen (1-3)'|t('flipbook'), type: 'number', min: 1, max: 3, step: 0.5, size: 6, id: 'branding-icon_stroke', name: 'branding[icon_stroke]', value: b.icon_stroke ?? '', placeholder: d.icon_stroke ?? '' }) }}
+            {{ forms.textField({ label: 'Afronding (0-24 px)'|t('flipbook'), type: 'number', min: 0, max: 24, size: 6, id: 'branding-radius', name: 'branding[radius]', value: b.radius ?? '', placeholder: d.radius ?? '' }) }}
+        </div>
+
+        <h2>{{ 'Lettertype'|t('flipbook') }}</h2>
+        {{ forms.textField({
+            label: 'Lettertype (CSS)'|t('flipbook'),
+            instructions: 'Gebruikt als er geen eigen font is, bv. Georgia, serif.'|t('flipbook'),
+            id: 'branding-font_family',
+            name: 'branding[font_family]',
+            value: b.font_family ?? '',
+            placeholder: 'system-ui',
+        }) }}
+        {% if account.branding.font_url %}
+            <p>{{ 'Eigen font: {name}'|t('flipbook', { name: account.branding.font_name ?? '' }) }}</p>
+            {{ forms.checkboxField({ label: 'Eigen font verwijderen'|t('flipbook'), name: 'removeFont', value: '1' }) }}
+        {% endif %}
+        {{ forms.field({
+            label: 'Eigen font uploaden'|t('flipbook'),
+            instructions: 'woff2, woff, ttf of otf, maximaal 2 MB.'|t('flipbook'),
+        }, '<input type="file" name="font" accept=".woff2,.woff,.ttf,.otf">') }}
+        {{ forms.textField({ label: 'Naam van het font'|t('flipbook'), id: 'fontName', name: 'fontName', placeholder: 'Bv. Huisfont'|t('flipbook') }) }}
+
+        <hr>
+        <h2>{{ 'Standaardfuncties'|t('flipbook') }}</h2>
+        {{ forms.selectField({
+            label: 'Paginanavigatie'|t('flipbook'),
+            id: 'features-navigation',
+            name: 'features[navigation]',
+            value: s.navigation ?? '',
+            options: [
+                { label: 'Platformstandaard (slider)'|t('flipbook'), value: '' },
+                { label: 'Slider met paginapreview'|t('flipbook'), value: 'range' },
+                { label: 'Vorige/volgende-knoppen'|t('flipbook'), value: 'buttons' },
+                { label: 'Uit'|t('flipbook'), value: 'none' },
+            ],
+        }) }}
+        {{ m.boolSelect('Zoekfunctie'|t('flipbook'), 'search', s.search ?? null, ds.search ?? true) }}
+        {{ m.boolSelect('Zoom'|t('flipbook'), 'zoom', s.zoom ?? null, ds.zoom ?? true) }}
+        {{ m.boolSelect('Volledig scherm'|t('flipbook'), 'fullscreen', s.fullscreen ?? null, ds.fullscreen ?? true) }}
+        {{ m.boolSelect('Downloadknop voor de PDF'|t('flipbook'), 'download', s.download ?? null, ds.download ?? false) }}
+    {% endif %}
+{% endblock %}

@@ -1,0 +1,110 @@
+<?php
+
+namespace moqo\flipbook;
+
+use Craft;
+use craft\base\Model;
+use craft\base\Plugin as BasePlugin;
+use craft\events\RegisterComponentTypesEvent;
+use craft\events\RegisterUrlRulesEvent;
+use craft\events\RegisterTemplateRootsEvent;
+use craft\events\RegisterUserPermissionsEvent;
+use craft\services\Elements;
+use craft\services\Fields;
+use craft\services\UserPermissions;
+use craft\web\twig\variables\CraftVariable;
+use craft\web\UrlManager;
+use craft\web\View;
+use moqo\flipbook\elements\Flipbook;
+use moqo\flipbook\fields\FlipbookField;
+use moqo\flipbook\models\Settings;
+use moqo\flipbook\services\Api;
+use moqo\flipbook\services\Flipbooks;
+use moqo\flipbook\variables\FlipbookVariable;
+use yii\base\Event;
+
+/**
+ * @property-read Api $api
+ * @property-read Flipbooks $flipbooks
+ * @method Settings getSettings()
+ */
+class Plugin extends BasePlugin
+{
+    public string $schemaVersion = '1.0.0';
+    public bool $hasCpSettings = true;
+    public bool $hasCpSection = true;
+
+    public static function config(): array
+    {
+        return [
+            'components' => [
+                'api' => Api::class,
+                'flipbooks' => Flipbooks::class,
+            ],
+        ];
+    }
+
+    public function init(): void
+    {
+        parent::init();
+
+        Event::on(Elements::class, Elements::EVENT_REGISTER_ELEMENT_TYPES, function (RegisterComponentTypesEvent $e) {
+            $e->types[] = Flipbook::class;
+        });
+
+        Event::on(Fields::class, Fields::EVENT_REGISTER_FIELD_TYPES, function (RegisterComponentTypesEvent $e) {
+            $e->types[] = FlipbookField::class;
+        });
+
+        Event::on(CraftVariable::class, CraftVariable::EVENT_INIT, function (Event $e) {
+            $e->sender->set('flipbook', FlipbookVariable::class);
+        });
+
+        Event::on(UserPermissions::class, UserPermissions::EVENT_REGISTER_PERMISSIONS, function (RegisterUserPermissionsEvent $e) {
+            $e->permissions[] = [
+                'heading' => 'Flipbook',
+                'permissions' => [
+                    'flipbook-manage' => ['label' => Craft::t('flipbook', 'Flipbooks beheren')],
+                    'flipbook-style' => ['label' => Craft::t('flipbook', 'Huisstijl van de flipbooks aanpassen')],
+                ],
+            ];
+        });
+
+        // Front-end access to the plugin's default page template (moqo-flipbook/_page).
+        Event::on(View::class, View::EVENT_REGISTER_SITE_TEMPLATE_ROOTS, function (RegisterTemplateRootsEvent $e) {
+            $e->roots['moqo-flipbook'] = $this->getBasePath().DIRECTORY_SEPARATOR.'templates';
+        });
+
+        Event::on(UrlManager::class, UrlManager::EVENT_REGISTER_CP_URL_RULES, function (RegisterUrlRulesEvent $e) {
+            $e->rules['flipbook'] = ['template' => 'flipbook/flipbooks/_index'];
+            $e->rules['flipbook/new'] = 'flipbook/flipbooks/edit';
+            $e->rules['flipbook/<flipbookId:\d+>'] = 'flipbook/flipbooks/edit';
+            $e->rules['flipbook/style'] = 'flipbook/style/index';
+        });
+    }
+
+    public function getCpNavItem(): ?array
+    {
+        $item = parent::getCpNavItem();
+        $item['label'] = 'Flipbooks';
+        $user = Craft::$app->getUser();
+        $item['subnav'] = array_filter([
+            'flipbooks' => $user->checkPermission('flipbook-manage') ? ['label' => Craft::t('flipbook', 'Flipbooks'), 'url' => 'flipbook'] : null,
+            'style' => $user->checkPermission('flipbook-style') ? ['label' => Craft::t('flipbook', 'Huisstijl'), 'url' => 'flipbook/style'] : null,
+            'settings' => $user->getIsAdmin() && Craft::$app->getConfig()->getGeneral()->allowAdminChanges
+                ? ['label' => Craft::t('app', 'Settings'), 'url' => 'settings/plugins/flipbook'] : null,
+        ]);
+
+        return $item;
+    }
+
+    protected function createSettingsModel(): ?Model
+    {
+        return new Settings();
+    }
+
+    protected function settingsHtml(): ?string
+    {
+        return Craft::$app->getView()->renderTemplate('flipbook/_settings/index', ['settings' => $this->getSettings()]);
+    }
+}

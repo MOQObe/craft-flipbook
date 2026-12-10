@@ -1,0 +1,24 @@
+{# Default page for a flipbook's own URL. Override with the "Template" plugin setting. #}
+<!DOCTYPE html>
+<html lang="{{ currentSite.language }}">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ flipbook.title }} - {{ siteName }}</title>
+    {% if flipbook.coverUrl %}<meta property="og:image" content="{{ flipbook.coverUrl }}">{% endif %}
+    <meta property="og:title" content="{{ flipbook.title }}">
+    <style>
+        html, body { margin: 0; height: 100%; }
+        body { display: flex; flex-direction: column; font-family: system-ui, sans-serif; background: #2b2b2b; color: #fff; }
+        header { padding: 12px 20px; }
+        header h1 { margin: 0; font-size: 16px; font-weight: 600; }
+        main { flex: 1 1 auto; min-height: 0; }
+        main moqo-flipbook { height: 100% !important; }
+        .flipbook-pending { padding: 40px 20px; text-align: center; }
+    </style>
+</head>
+<body>
+    <header><h1>{{ flipbook.title }}</h1></header>
+    <main>{{ flipbook.render({ mode: 'inline', fit: true, deeplink: true }) }}</main>
+</body>
+</html>

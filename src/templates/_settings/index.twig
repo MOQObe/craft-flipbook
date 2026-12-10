@@ -1,0 +1,65 @@
+{% import '_includes/forms' as forms %}
+
+{{ forms.autosuggestField({
+    label: 'URL van de flipbookdienst'|t('flipbook'),
+    instructions: 'Meestal https://flipbook.moqo.be.'|t('flipbook'),
+    id: 'apiUrl',
+    name: 'apiUrl',
+    value: settings.apiUrl,
+    suggestEnvVars: true,
+    required: true,
+    errors: settings.getErrors('apiUrl'),
+}) }}
+
+{{ forms.autosuggestField({
+    label: 'API-sleutel'|t('flipbook'),
+    instructions: 'De sleutel van deze klant op de flipbookdienst. Zet hem in .env (bv. FLIPBOOK_API_KEY) en kies hier $FLIPBOOK_API_KEY.'|t('flipbook'),
+    id: 'apiKey',
+    name: 'apiKey',
+    value: settings.apiKey,
+    suggestEnvVars: true,
+    required: true,
+    errors: settings.getErrors('apiKey'),
+}) }}
+
+{{ forms.textField({
+    label: 'URI-formaat'|t('flipbook'),
+    instructions: 'Eigen URL van elk flipbook op elke site, bv. flipbook/{slug}.'|t('flipbook'),
+    id: 'uriFormat',
+    name: 'uriFormat',
+    value: settings.uriFormat,
+    class: 'code',
+    required: true,
+    errors: settings.getErrors('uriFormat'),
+}) }}
+
+{{ forms.textField({
+    label: 'Template'|t('flipbook'),
+    instructions: 'Sitetemplate voor die pagina; krijgt de variabele `flipbook`. Leeg = de eenvoudige template van de plugin.'|t('flipbook'),
+    id: 'template',
+    name: 'template',
+    value: settings.template,
+    class: 'code',
+    placeholder: '_flipbook/entry',
+}) }}
+
+{{ forms.selectField({
+    label: 'Standaard weergave'|t('flipbook'),
+    instructions: 'Wat {{ flipbook.render() }} toont als je geen mode meegeeft.'|t('flipbook'),
+    id: 'defaultMode',
+    name: 'defaultMode',
+    value: settings.defaultMode,
+    options: [
+        { label: 'Inline (webcomponent, zonder iframe)'|t('flipbook'), value: 'inline' },
+        { label: 'Iframe'|t('flipbook'), value: 'iframe' },
+    ],
+}) }}
+
+{{ forms.autosuggestField({
+    label: 'Webhook-secret (optioneel)'|t('flipbook'),
+    instructions: 'Laat de dienst melden wanneer een flipbook klaar is: stel op de dienst als webhook {url} in, met dit secret.'|t('flipbook', { url: actionUrl('flipbook/webhook') }),
+    id: 'webhookSecret',
+    name: 'webhookSecret',
+    value: settings.webhookSecret,
+    suggestEnvVars: true,
+}) }}

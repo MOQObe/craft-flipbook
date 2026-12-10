@@ -1,0 +1,193 @@
+{% extends '_layouts/cp' %}
+{% import '_includes/forms' as forms %}
+{% import _self as m %}
+
+{% set fullPageForm = true %}
+{% set selectedSubnavItem = 'flipbooks' %}
+{% set crumbs = [{ label: 'Flipbooks'|t('flipbook'), url: url('flipbook') }] %}
+{% set accountSettings = account.settings ?? {} %}
+{% set accountBranding = account.branding ?? {} %}
+
+{% macro inherit(value, account) -%}
+    {%- set shown = value is same as(true) ? 'Aan'|t('flipbook') : (value is same as(false) ? 'Uit'|t('flipbook') : value) -%}
+    {{ 'Standaard van het account'|t('flipbook') }}{{ shown is not null and shown != '' ? ' (' ~ shown ~ ')' }}
+{%- endmacro %}
+
+{% macro boolSelect(label, key, flipbook, account, instructions) %}
+    {% import '_includes/forms' as forms %}
+    {% import _self as m %}
+    {% set current = flipbook.features[key] ?? null %}
+    {{ forms.selectField({
+        label: label,
+        instructions: instructions ?? null,
+        id: 'features-' ~ key,
+        name: 'features[' ~ key ~ ']',
+        value: current is same as(true) ? '1' : (current is same as(false) ? '0' : ''),
+        options: [
+            { label: m.inherit(account[key] ?? null, account), value: '' },
+            { label: 'Aan'|t('flipbook'), value: '1' },
+            { label: 'Uit'|t('flipbook'), value: '0' },
+        ],
+    }) }}
+{% endmacro %}
+
+{% block actionButton %}
+    <button type="submit" class="btn submit">{{ 'Save'|t('app') }}</button>
+{% endblock %}
+
+{% block content %}
+    {{ actionInput('flipbook/flipbooks/save') }}
+    {{ redirectInput('flipbook') }}
+    {% if flipbook.id %}{{ hiddenInput('flipbookId', flipbook.id) }}{% endif %}
+
+    {{ forms.textField({
+        label: 'Title'|t('app'),
+        id: 'title',
+        name: 'title',
+        value: flipbook.title,
+        errors: flipbook.getErrors('title'),
+        first: true,
+        autofocus: true,
+        required: true,
+    }) }}
+
+    {{ forms.elementSelectField({
+        label: 'PDF'|t('flipbook'),
+        instructions: 'Kies of upload de PDF. Een andere PDF kiezen vervangt de inhoud; de URL en de plaatsen waar het flipbook staat blijven gelijk.'|t('flipbook'),
+        id: 'assetId',
+        name: 'assetId',
+        elementType: 'craft\\elements\\Asset',
+        elements: flipbook.asset ? [flipbook.asset] : [],
+        limit: 1,
+        criteria: { kind: 'pdf' },
+        jsClass: 'Craft.AssetSelectInput',
+        selectionLabel: 'PDF kiezen'|t('flipbook'),
+        required: true,
+        errors: flipbook.getErrors('assetId'),
+    }) }}
+
+    <hr>
+    <h2>{{ 'Functies'|t('flipbook') }}</h2>
+    <p class="light">{{ 'Laat op "Standaard van het account" om de keuze uit de huisstijl te volgen.'|t('flipbook') }}</p>
+
+    {% set nav = flipbook.features.navigation ?? '' %}
+    {{ forms.selectField({
+        label: 'Paginanavigatie'|t('flipbook'),
+        id: 'features-navigation',
+        name: 'features[navigation]',
+        value: nav,
+        options: [
+            { label: m.inherit({range: 'slider', buttons: 'knoppen', none: 'uit'}[accountSettings.navigation ?? ''] ?? null, accountSettings), value: '' },
+            { label: 'Slider met paginapreview'|t('flipbook'), value: 'range' },
+            { label: 'Vorige/volgende-knoppen'|t('flipbook'), value: 'buttons' },
+            { label: 'Uit'|t('flipbook'), value: 'none' },
+        ],
+    }) }}
+    {{ m.boolSelect('Zoekfunctie'|t('flipbook'), 'search', flipbook, accountSettings) }}
+    {{ m.boolSelect('Zoom'|t('flipbook'), 'zoom', flipbook, accountSettings) }}
+    {{ m.boolSelect('Volledig scherm'|t('flipbook'), 'fullscreen', flipbook, accountSettings) }}
+    {{ m.boolSelect('Downloadknop voor de PDF'|t('flipbook'), 'download', flipbook, accountSettings) }}
+
+    <hr>
+    <h2>{{ 'Huisstijl voor dit flipbook'|t('flipbook') }}</h2>
+    <p class="light">{{ 'Leeg = de huisstijl van het account.'|t('flipbook') }} {% if currentUser.can('flipbook-style') %}<a href="{{ url('flipbook/style') }}">{{ 'Huisstijl van het account aanpassen'|t('flipbook') }}</a>{% endif %}</p>
+
+    <div class="flex flex-wrap" style="gap: 0 24px; align-items: flex-start;">
+        {% for key, label in {
+            background: 'Achtergrond'|t('flipbook'),
+            toolbar: 'Balk en panelen'|t('flipbook'),
+            text: 'Tekst en iconen'|t('flipbook'),
+            accent: 'Accent'|t('flipbook'),
+        } %}
+            {{ forms.colorField({
+                label: label,
+                instructions: 'Account: {value}'|t('flipbook', { value: accountBranding[key] ?? '–' }),
+                id: 'branding-' ~ key,
+                name: 'branding[' ~ key ~ ']',
+                value: flipbook.branding[key] ?? '',
+            }) }}
+        {% endfor %}
+    </div>
+    <div class="flex flex-wrap" style="gap: 0 24px; align-items: flex-start;">
+        {{ forms.textField({ label: 'Lijndikte slider (1-8 px)'|t('flipbook'), type: 'number', min: 1, max: 8, size: 6, id: 'branding-line_width', name: 'branding[line_width]', value: flipbook.branding.line_width ?? '', placeholder: accountBranding.line_width ?? '' }) }}
+        {{ forms.textField({ label: 'Lijndikte iconen (1-3)'|t('flipbook'), type: 'number', min: 1, max: 3, step: 0.5, size: 6, id: 'branding-icon_stroke', name: 'branding[icon_stroke]', value: flipbook.branding.icon_stroke ?? '', placeholder: accountBranding.icon_stroke ?? '' }) }}
+        {{ forms.textField({ label: 'Afronding (0-24 px)'|t('flipbook'), type: 'number', min: 0, max: 24, size: 6, id: 'branding-radius', name: 'branding[radius]', value: flipbook.branding.radius ?? '', placeholder: accountBranding.radius ?? '' }) }}
+    </div>
+
+    {% if flipbook.isReady %}
+        <hr>
+        <h2>{{ 'Voorbeeld'|t('flipbook') }}</h2>
+        {{ flipbook.render({ mode: 'iframe' }) }}
+    {% endif %}
+{% endblock %}
+
+{% block details %}
+    <div class="meta">
+        {{ forms.textField({
+            label: 'Slug'|t('app'),
+            id: 'slug',
+            name: 'slug',
+            value: flipbook.slug,
+            placeholder: 'Wordt gemaakt uit de titel'|t('flipbook'),
+            errors: flipbook.getErrors('slug'),
+        }) }}
+        {{ forms.lightswitchField({
+            label: 'Enabled'|t('app'),
+            id: 'enabled',
+            name: 'enabled',
+            on: flipbook.id ? flipbook.enabled : true,
+        }) }}
+    </div>
+
+    {% if flipbook.id %}
+        <div class="meta read-only">
+            <div class="data">
+                <h5 class="heading">{{ 'Verwerking'|t('flipbook') }}</h5>
+                <div class="value" id="flipbook-status">{{ flipbook.statusLabelHtml()|raw }}</div>
+            </div>
+            {% if flipbook.pageCount %}
+                <div class="data">
+                    <h5 class="heading">{{ "Pagina's"|t('flipbook') }}</h5>
+                    <div class="value">{{ flipbook.pageCount }}</div>
+                </div>
+            {% endif %}
+            {% if flipbook.url %}
+                <div class="data">
+                    <h5 class="heading">{{ 'Op de site'|t('flipbook') }}</h5>
+                    <div class="value"><a href="{{ flipbook.url }}" target="_blank" rel="noopener">{{ 'Bekijken'|t('flipbook') }}</a></div>
+                </div>
+            {% endif %}
+            {% if flipbook.viewUrl %}
+                <div class="data">
+                    <h5 class="heading">{{ 'Op de dienst'|t('flipbook') }}</h5>
+                    <div class="value"><a href="{{ flipbook.viewUrl }}" target="_blank" rel="noopener">{{ 'Openen'|t('flipbook') }}</a></div>
+                </div>
+            {% endif %}
+            {% if flipbook.error %}
+                <div class="data">
+                    <h5 class="heading">{{ 'Fout'|t('flipbook') }}</h5>
+                    <div class="value error">{{ flipbook.error }}</div>
+                </div>
+            {% endif %}
+        </div>
+        {% if flipbook.coverUrl %}
+            <div class="meta" style="padding: 12px; text-align: center;">
+                <img src="{{ flipbook.urls.cover_thumb ?? flipbook.coverUrl }}" alt="" style="max-width: 100%; max-height: 220px;">
+            </div>
+        {% endif %}
+        {% if not flipbook.isReady and flipbook.remoteStatus != 'failed' and flipbook.remoteId %}
+            {% js %}
+                (function poll() {
+                    setTimeout(function () {
+                        Craft.sendActionRequest('POST', 'flipbook/flipbooks/refresh', { data: { flipbookId: {{ flipbook.id }} } })
+                            .then(function (r) {
+                                document.getElementById('flipbook-status').innerHTML = r.data.html;
+                                if (r.data.status === 'ready') { location.reload(); }
+                                else if (r.data.status !== 'failed') { poll(); }
+                            });
+                    }, 4000);
+                })();
+            {% endjs %}
+        {% endif %}
+    {% endif %}
+{% endblock %}
