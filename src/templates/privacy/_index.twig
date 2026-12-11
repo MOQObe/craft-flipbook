@@ -1,0 +1,73 @@
+{% extends '_layouts/cp' %}
+{% import '_includes/forms' as forms %}
+
+{% set title = 'Privacy'|t('flipbook') %}
+{% set selectedSubnavItem = 'privacy' %}
+{% set fullPageForm = true %}
+
+{% block content %}
+    {{ actionInput('flipbook/privacy/save') }}
+    {{ redirectInput('flipbook/privacy') }}
+
+    <h2>{{ 'Statistieken'|t('flipbook') }}</h2>
+    {{ forms.lightswitchField({
+        label: 'Wachten op toestemming van de bezoeker'|t('flipbook'),
+        instructions: 'Aan: flipbooks tellen een bezoek pas wanneer de bezoeker statistiekcookies aanvaardt in de cookiebanner van de site (Cookiebot, CookieYes, OneTrust, Complianz en Google Consent Mode worden herkend). Uit: flipbooks tellen altijd, op basis van gerechtvaardigd belang. Er worden in beide gevallen geen cookies geplaatst.'|t('flipbook'),
+        id: 'consentRequired',
+        name: 'consentRequired',
+        on: consentRequired,
+    }) }}
+
+    <hr>
+    <h2>{{ 'Privacyverklaring'|t('flipbook') }}</h2>
+    {{ forms.elementSelectField({
+        label: 'Pagina met de privacyverklaring'|t('flipbook'),
+        instructions: 'Op deze pagina zet de plugin automatisch een paragraaf over de flipbooks: op de plek van {marker} als die in de template of een tekstveld staat, anders onderaan de main-inhoud. In een template kan het ook met {tag}.'|t('flipbook', {
+            marker: '<code>' ~ marker|e ~ '</code>',
+            tag: '<code>{{ craft.flipbook.privacyText() }}</code>',
+        }),
+        id: 'privacyEntry',
+        name: 'privacyEntry',
+        elementType: 'craft\\elements\\Entry',
+        elements: entry ? [entry] : [],
+        limit: 1,
+    }) }}
+    <p class="light">{{ 'De gegevens worden {retention} maanden bewaard en daarna automatisch verwijderd.'|t('flipbook', { retention: retention }) }}</p>
+
+    {% for row in sites %}
+        <hr>
+        <h3>{{ 'Tekst voor {site}'|t('flipbook', { site: row.site.name ~ ' (' ~ row.site.language ~ ')' }) }}</h3>
+        <div class="fb-split">
+            <div class="fb-form">
+                {{ forms.textField({
+                    label: 'Titel'|t('flipbook'),
+                    id: 'heading-' ~ row.site.id,
+                    name: 'texts[' ~ row.site.id ~ '][heading]',
+                    value: row.custom.heading ?? '',
+                    placeholder: row.default.heading,
+                }) }}
+                {{ forms.textareaField({
+                    label: 'Tekst'|t('flipbook'),
+                    instructions: 'Leeg = de standaardtekst (zie voorbeeld), die meevolgt met de keuze voor toestemming. Een lege regel begint een nieuwe alinea; {retention} wordt het aantal maanden.'|t('flipbook', { retention: '<code>{retention}</code>' }),
+                    id: 'text-' ~ row.site.id,
+                    name: 'texts[' ~ row.site.id ~ '][text]',
+                    value: row.custom.text ?? '',
+                    placeholder: row.default.text,
+                    rows: 10,
+                }) }}
+            </div>
+            <div class="fb-privacy-preview">
+                <p class="light">{{ 'Voorbeeld'|t('flipbook') }}</p>
+                {{ row.html|raw }}
+            </div>
+        </div>
+    {% endfor %}
+
+    {% css %}
+        .fb-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+        .fb-privacy-preview { background: var(--gray-050, #f3f7fc); border-radius: 6px; padding: 12px 18px; }
+        .fb-privacy-preview h2 { margin: 0 0 8px; }
+        .fb-privacy-preview p { margin: 0 0 10px; }
+        @media (max-width: 1100px) { .fb-split { grid-template-columns: 1fr; } }
+    {% endcss %}
+{% endblock %}

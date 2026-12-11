@@ -34,6 +34,12 @@ class FlipbookVariable
         return \moqo\flipbook\Plugin::getInstance()->api->viewerScriptUrl();
     }
 
+    /** The paragraph about flipbooks for the privacy statement (also inserted automatically on the chosen page). */
+    public function privacyText(): Markup
+    {
+        return new Markup(\moqo\flipbook\Plugin::getInstance()->privacy->html(), 'UTF-8');
+    }
+
     public function render(?Flipbook $flipbook, array $options = []): ?Markup
     {
         return $flipbook?->render($options);

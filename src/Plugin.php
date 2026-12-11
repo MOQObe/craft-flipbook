@@ -20,17 +20,19 @@ use moqo\flipbook\fields\FlipbookField;
 use moqo\flipbook\models\Settings;
 use moqo\flipbook\services\Api;
 use moqo\flipbook\services\Flipbooks;
+use moqo\flipbook\services\Privacy;
 use moqo\flipbook\variables\FlipbookVariable;
 use yii\base\Event;
 
 /**
  * @property-read Api $api
  * @property-read Flipbooks $flipbooks
+ * @property-read Privacy $privacy
  * @method Settings getSettings()
  */
 class Plugin extends BasePlugin
 {
-    public string $schemaVersion = '1.3.0';
+    public string $schemaVersion = '1.4.0';
     public bool $hasCpSettings = true;
     public bool $hasCpSection = true;
 
@@ -40,6 +42,7 @@ class Plugin extends BasePlugin
             'components' => [
                 'api' => Api::class,
                 'flipbooks' => Flipbooks::class,
+                'privacy' => Privacy::class,
             ],
         ];
     }
@@ -67,6 +70,7 @@ class Plugin extends BasePlugin
                     'flipbook-manage' => ['label' => Craft::t('flipbook', 'Flipbooks beheren')],
                     'flipbook-style' => ['label' => Craft::t('flipbook', 'Huisstijl van de flipbooks aanpassen')],
                     'flipbook-analytics' => ['label' => Craft::t('flipbook', 'Analytics bekijken')],
+                    'flipbook-privacy' => ['label' => Craft::t('flipbook', 'Privacy-instellingen aanpassen')],
                 ],
             ];
         });
@@ -89,7 +93,11 @@ class Plugin extends BasePlugin
             $e->rules['flipbook/style'] = 'flipbook/style/index';
             $e->rules['flipbook/analytics'] = 'flipbook/analytics/index';
             $e->rules['flipbook/analytics/export'] = 'flipbook/analytics/export';
+            $e->rules['flipbook/privacy'] = 'flipbook/privacy/index';
         });
+
+        // The paragraph about flipbooks on the chosen privacy page.
+        $this->privacy->registerHooks();
     }
 
     public function getCpNavItem(): ?array
@@ -102,6 +110,7 @@ class Plugin extends BasePlugin
             'analytics' => $user->checkPermission('flipbook-analytics') || $user->checkPermission('flipbook-manage')
                 ? ['label' => Craft::t('flipbook', 'Analytics'), 'url' => 'flipbook/analytics'] : null,
             'style' => $user->checkPermission('flipbook-style') ? ['label' => Craft::t('flipbook', 'Huisstijl'), 'url' => 'flipbook/style'] : null,
+            'privacy' => $user->checkPermission('flipbook-privacy') ? ['label' => Craft::t('flipbook', 'Privacy'), 'url' => 'flipbook/privacy'] : null,
             'settings' => $user->getIsAdmin() && Craft::$app->getConfig()->getGeneral()->allowAdminChanges
                 ? ['label' => Craft::t('app', 'Settings'), 'url' => 'settings/plugins/flipbook'] : null,
         ]);

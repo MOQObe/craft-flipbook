@@ -36,12 +36,14 @@ class Install extends Migration
             $this->addForeignKey(null, '{{%flipbook_flipbooks}}', ['id'], Table::ELEMENTS, ['id'], 'CASCADE');
             $this->addForeignKey(null, '{{%flipbook_flipbooks}}', ['assetId'], Table::ASSETS, ['id'], 'SET NULL');
         }
+        (new m261211_000003_options(['db' => $this->db]))->safeUp();
 
         return true;
     }
 
     public function safeDown(): bool
     {
+        $this->dropTableIfExists('{{%flipbook_options}}');
         $this->dropTableIfExists('{{%flipbook_flipbooks}}');
 
         return true;
