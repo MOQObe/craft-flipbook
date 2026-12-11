@@ -43,6 +43,25 @@ Flipbooks zijn bewust niet vindbaar:
 
 Een link blijft wel deelbaar: wie hem krijgt, kan het flipbook openen.
 
+## Downloads, statistieken en analytics
+
+- **Downloaden** zet je aan per account (Huisstijl) of per flipbook (Downloadknop voor de PDF). De knop in de viewer en `{{ book.downloadUrl }}` gaan via de eigen site (`/flipbook-download/<id>`): de PDF komt uit de asset, de dienst-URL blijft verborgen en de download wordt geteld. Staat downloaden uit, dan geeft die URL een 404.
+- **Statistieken** in het overzicht van de flipbooks (kolommen Weergaven, Unieke bezoekers, Interacties, Downloads, sorteerbaar) en op het flipbookscherm. Ze worden om de 5 minuten bij de dienst opgehaald.
+  - Weergave: het flipbook is geladen (zelfde bezoeker telt pas na 30 minuten opnieuw).
+  - Unieke bezoekers: per dag op basis van IP-adres + browser. Het IP-adres wordt niet bewaard, enkel een hash met een dagelijks wisselende sleutel, dus geen cookies of toestemming nodig.
+  - Interactie: de bezoeker deed iets (bladeren, zoeken, zoomen, overzicht, volledig scherm, download).
+  - Bots en AI-crawlers tellen niet mee.
+- **Analytics van de site**: de viewer stuurt events naar Google Tag Manager (`dataLayer`), GA4 (`gtag`), Matomo, Plausible of Fathom, wat er op de pagina staat. Ook bij de iframe-modus (de plugin geeft ze door aan de pagina).
+
+| Event | Wanneer | Parameters |
+|---|---|---|
+| `flipbook_view` | flipbook geladen | `flipbook_id`, `flipbook_title`, `page` |
+| `flipbook_page` | andere pagina | + `page` |
+| `flipbook_interaction` | zoeken, zoomen, overzicht, volledig scherm, download | + `interaction_type` |
+| `flipbook_download` | klik op downloaden | + `file_name` |
+
+In GTM: maak een trigger "Aangepaste gebeurtenis" met naam `flipbook_download` (of regex `flipbook_.*`) en een GA4-event-tag die de parameters doorgeeft. Het element stuurt ook een DOM-event `flipbook:track` uit, voor eigen scripts.
+
 ## Gebruik in templates
 
 ```twig
@@ -53,6 +72,7 @@ Een link blijft wel deelbaar: wie hem krijgt, kan het flipbook openen.
   {{ book.render({ mode: 'iframe' }) }}              {# iframe #}
   {{ book.render({ height: '80vh', page: 3 }) }}     {# vaste hoogte, startpagina #}
   <a href="{{ book.url }}">Open als aparte pagina</a>
+  <a href="{{ book.downloadUrl }}">Download de PDF</a>
   <img src="{{ book.coverUrl }}" alt="">
 {% endif %}
 
