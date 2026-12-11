@@ -68,11 +68,46 @@ class Flipbooks extends Component
     /** Volumes can be remote (S3...): work on a temporary local copy and clean it up. */
     private function withLocalCopy(\craft\elements\Asset $asset, callable $fn): mixed
     {
-        $path = $asset->getCopyOfFile();
+        $path = $this->copyOfFile($asset);
         try {
             return $fn($path);
         } finally {
             @unlink($path);
+        }
+    }
+
+    /**
+     * Local copy of the PDF. Reads it through the volume first; when that fails (S3 or another remote
+     * filesystem whose key or subfolder does not match), falls back to the asset's public URL.
+     */
+    private function copyOfFile(\craft\elements\Asset $asset): string
+    {
+        try {
+            return $asset->getCopyOfFile();
+        } catch (\Throwable $e) {
+            $url = $asset->getUrl();
+            if (! $url) {
+                throw $e;
+            }
+            if (strpos($url, '//') === 0) {
+                $url = 'https:'.$url;
+            } elseif (strpos($url, '/') === 0) {
+                $url = rtrim(Craft::$app->getSites()->getCurrentSite()->getBaseUrl(), '/').$url;
+            }
+            $path = Craft::$app->getPath()->getTempPath().DIRECTORY_SEPARATOR.uniqid('flipbook-', true).'.pdf';
+            try {
+                Craft::createGuzzleClient()->get($url, ['sink' => $path, 'timeout' => 120]);
+            } catch (\Throwable $httpError) {
+                @unlink($path);
+                throw new \RuntimeException(Craft::t('flipbook', 'Kan het PDF-bestand niet lezen uit het volume ({volumeError}) en ook niet via de URL {url} ({urlError}).', [
+                    'volumeError' => $e->getMessage(),
+                    'url' => $url,
+                    'urlError' => $httpError->getMessage(),
+                ]), 0, $e);
+            }
+            Craft::warning('Flipbook: PDF via URL gehaald omdat het volume faalde: '.$e->getMessage(), __METHOD__);
+
+            return $path;
         }
     }
 
