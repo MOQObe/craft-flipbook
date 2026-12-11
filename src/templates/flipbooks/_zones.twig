@@ -15,7 +15,7 @@
         <p class="light">{{ 'Het flipbook wordt nog klaargemaakt. Zones tekenen kan zodra het klaar is.'|t('flipbook') }}</p>
     {% else %}
         <div class="fbz" id="fbz"
-             data-manifest="{{ flipbook.manifestUrl }}"
+             data-manifest="{{ flipbook.previewManifestUrl }}"
              data-flipbook="{{ flipbook.id }}"
              data-pages="{{ flipbook.pageCount }}">
             <nav class="fbz-pages" aria-label="{{ "Pagina's"|t('flipbook') }}"></nav>

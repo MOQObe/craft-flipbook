@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex, notranslate, noai, noimageai">
     <title>{{ flipbook.title }} - {{ siteName }}</title>
-    {% if flipbook.coverUrl %}<meta property="og:image" content="{{ flipbook.coverUrl }}">{% endif %}
+    {% if flipbook.coverUrl and not flipbook.isProtected %}<meta property="og:image" content="{{ flipbook.coverUrl }}">{% endif %}
     <meta property="og:title" content="{{ flipbook.title }}">
     <style>
         html, body { margin: 0; height: 100%; }

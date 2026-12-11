@@ -51,6 +51,7 @@ class FlipbookQuery extends ElementQuery
             'flipbook_flipbooks.branding',
             'flipbook_flipbooks.urls',
             'flipbook_flipbooks.hotspots',
+            'flipbook_flipbooks.password',
             'flipbook_flipbooks.error',
             'flipbook_flipbooks.syncedAt',
             'flipbook_flipbooks.views',

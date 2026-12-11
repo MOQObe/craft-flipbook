@@ -53,6 +53,12 @@ JS;
             'settings' => $this->overrides($flipbook->features, Flipbook::FEATURES),
             'branding' => $this->overrides($flipbook->branding, Flipbook::BRANDING),
         ];
+        // Only when it changed (or for a new upload): every new password invalidates the visitors' access.
+        if ($flipbook->getIsProtected() && (! $flipbook->remoteId || $flipbook->passwordChanged)) {
+            $payload['password'] = $flipbook->password;
+        } elseif ($flipbook->passwordChanged && $flipbook->remoteId) {
+            $payload['password'] = null;
+        }
 
         try {
             if (! $flipbook->remoteId) {
@@ -75,6 +81,7 @@ JS;
             }
             $this->apply($flipbook, $data);
             $flipbook->error = null;
+            $flipbook->passwordChanged = false;
         } catch (\Throwable $e) {
             $flipbook->error = $e->getMessage();
             $this->store($flipbook);
@@ -256,7 +263,7 @@ JS;
             'fit' => ! empty($options['fit']) ? true : null,
             'deeplink' => ! empty($options['deeplink']) ? true : null,
             'data-nosnippet' => true,
-            'download-url' => $flipbook->getDownloadUrl(),
+            'download-url' => $flipbook->getIsProtected() ? null : $flipbook->getDownloadUrl(),
         ], fn ($v) => $v !== null)));
     }
 

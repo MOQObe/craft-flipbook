@@ -68,6 +68,17 @@ class FlipbooksController extends Controller
         $flipbook->slug = $request->getBodyParam('slug') ?: ElementHelper::generateSlug((string) $flipbook->title);
         $flipbook->enabled = (bool) $request->getBodyParam('enabled', $flipbook->enabled);
         $flipbook->features = $this->clean((array) $request->getBodyParam('features', []), Flipbook::FEATURES);
+        $password = $request->getBodyParam('password');
+        if ($password !== null) {
+            $password = trim((string) $password);
+            if ($password !== '' && mb_strlen($password) < 4) {
+                $flipbook->addError('password', Craft::t('flipbook', 'Het wachtwoord moet minstens 4 tekens hebben.'));
+            }
+            if ($password !== (string) $flipbook->password) {
+                $flipbook->password = $password === '' ? null : $password;
+                $flipbook->passwordChanged = true;
+            }
+        }
         $flipbook->branding = $this->clean((array) $request->getBodyParam('branding', []), Flipbook::BRANDING);
 
         if (! $flipbook->assetId) {
