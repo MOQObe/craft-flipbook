@@ -83,6 +83,12 @@ class Api extends Component
         return $this->request('GET', 'stats');
     }
 
+    /** Detailed report: from, to (Y-m-d) and optionally flipbook (remote id). */
+    public function analytics(array $query): array
+    {
+        return $this->request('GET', 'analytics', ['query' => $query]);
+    }
+
     /** Count an event that happened on this site (e.g. a download). */
     public function event(string $remoteId, string $type, $ip = null, $userAgent = null): array
     {

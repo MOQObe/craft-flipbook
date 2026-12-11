@@ -20,7 +20,13 @@ class Flipbooks extends Component
     private const FRAME_LISTENER_JS = <<<'JS'
 window.addEventListener('message', function (e) {
     var d = e.data;
-    if (!d || d.source !== 'moqo-flipbook' || typeof d.event !== 'string') { return; }
+    if (!d || d.source !== 'moqo-flipbook') { return; }
+    if (d.type === 'context') {
+        // The framed flipbook asks on which page it is shown and where the visitor came from (statistics).
+        try { e.source.postMessage({ source: 'moqo-flipbook-host', type: 'context', url: location.href.split(/[?#]/)[0], referrer: document.referrer }, '*'); } catch (err) {}
+        return;
+    }
+    if (typeof d.event !== 'string') { return; }
     var p = d.params || {}, w = window;
     try {
         if (w.google_tag_manager || (Array.isArray(w.dataLayer) && typeof w.gtag !== 'function')) {

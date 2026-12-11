@@ -66,6 +66,7 @@ class Plugin extends BasePlugin
                 'permissions' => [
                     'flipbook-manage' => ['label' => Craft::t('flipbook', 'Flipbooks beheren')],
                     'flipbook-style' => ['label' => Craft::t('flipbook', 'Huisstijl van de flipbooks aanpassen')],
+                    'flipbook-analytics' => ['label' => Craft::t('flipbook', 'Analytics bekijken')],
                 ],
             ];
         });
@@ -85,6 +86,8 @@ class Plugin extends BasePlugin
             $e->rules['flipbook/new'] = 'flipbook/flipbooks/edit';
             $e->rules['flipbook/<flipbookId:\d+>'] = 'flipbook/flipbooks/edit';
             $e->rules['flipbook/style'] = 'flipbook/style/index';
+            $e->rules['flipbook/analytics'] = 'flipbook/analytics/index';
+            $e->rules['flipbook/analytics/export'] = 'flipbook/analytics/export';
         });
     }
 
@@ -95,6 +98,8 @@ class Plugin extends BasePlugin
         $user = Craft::$app->getUser();
         $item['subnav'] = array_filter([
             'flipbooks' => $user->checkPermission('flipbook-manage') ? ['label' => Craft::t('flipbook', 'Flipbooks'), 'url' => 'flipbook'] : null,
+            'analytics' => $user->checkPermission('flipbook-analytics') || $user->checkPermission('flipbook-manage')
+                ? ['label' => Craft::t('flipbook', 'Analytics'), 'url' => 'flipbook/analytics'] : null,
             'style' => $user->checkPermission('flipbook-style') ? ['label' => Craft::t('flipbook', 'Huisstijl'), 'url' => 'flipbook/style'] : null,
             'settings' => $user->getIsAdmin() && Craft::$app->getConfig()->getGeneral()->allowAdminChanges
                 ? ['label' => Craft::t('app', 'Settings'), 'url' => 'settings/plugins/flipbook'] : null,
