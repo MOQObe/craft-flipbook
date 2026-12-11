@@ -48,7 +48,7 @@ Een link blijft wel deelbaar: wie hem krijgt, kan het flipbook openen.
 - **Downloaden** zet je aan per account (Huisstijl) of per flipbook (Downloadknop voor de PDF). De knop in de viewer en `{{ book.downloadUrl }}` gaan via de eigen site (`/flipbook-download/<id>`): de PDF komt uit de asset, de dienst-URL blijft verborgen en de download wordt geteld. Staat downloaden uit, dan geeft die URL een 404.
 - **Statistieken** in het overzicht van de flipbooks (kolommen Weergaven, Unieke bezoekers, Interacties, Downloads, sorteerbaar) en op het flipbookscherm. Ze worden om de 5 minuten bij de dienst opgehaald.
   - Weergave: het flipbook is geladen (zelfde bezoeker telt pas na 30 minuten opnieuw).
-  - Unieke bezoekers: per dag op basis van IP-adres + browser. Het IP-adres wordt niet bewaard, enkel een hash met een dagelijks wisselende sleutel, dus geen cookies of toestemming nodig.
+  - Unieke bezoekers: per dag op basis van IP-adres + browser. Het IP-adres wordt niet bewaard, enkel een hash met een dagelijks wisselende sleutel. Er worden geen cookies geplaatst. Of het tellen wacht op toestemming van de bezoeker stel je in onder Privacy (zie hieronder).
   - Interactie: de bezoeker deed iets (bladeren, zoeken, zoomen, overzicht, volledig scherm, download).
   - Bots en AI-crawlers tellen niet mee.
 - **Analytics van de site**: de viewer stuurt events naar Google Tag Manager (`dataLayer`), GA4 (`gtag`), Matomo, Plausible of Fathom, wat er op de pagina staat. Ook bij de iframe-modus (de plugin geeft ze door aan de pagina).
@@ -92,6 +92,16 @@ Onder **Flipbooks → Analytics** staat een rapport per periode (maand, jaar, la
 
 Leestijd telt alleen als het flipbook zichtbaar is en de bezoeker de laatste 2 minuten actief was. Een bezoek is één keer laden van de pagina (geen cookie).
 
+## Privacy
+
+Onder **Flipbooks → Privacy** stel je in:
+
+- **Wachten op toestemming van de bezoeker** (standaard aan): flipbooks tellen pas een bezoek wanneer de bezoeker statistiekcookies aanvaardt in de cookiebanner van de site. Herkend worden Cookiebot, CookieYes, OneTrust, Complianz en Google Consent Mode (`analytics_storage`). Een eigen banner geeft toestemming met `MoqoFlipbook.setConsent(true)` of `document.dispatchEvent(new CustomEvent('flipbook:consent', { detail: { statistics: true } }))`. Zonder toestemming werkt het flipbook gewoon, maar worden weergaven, leestijd, kliks en downloads niet geteld. Werkt ook in de iframe-modus (de pagina beantwoordt de vraag van het iframe). Uit: altijd tellen, op basis van gerechtvaardigd belang.
+- **Pagina met de privacyverklaring**: op die pagina zet de plugin automatisch een paragraaf over de flipbooks, op de plek van `<!-- flipbook-privacy -->` als die in de template of een tekstveld staat, anders onderaan in `<main>` (of voor `</body>`). In een template kan het ook met `{{ craft.flipbook.privacyText() }}`; dan wordt hij niet nog eens automatisch toegevoegd.
+- **Tekst per site**: standaard een tekst in het Nederlands, Frans of Engels (volgens de taal van de site) die meevolgt met de keuze voor toestemming en de bewaartermijn van de dienst (25 maanden; oudere statistieken worden automatisch verwijderd). Je kan per site een eigen titel en tekst ingeven; `{retention}` wordt het aantal maanden.
+
+De paragraaf heeft de klasse `flipbook-privacy` en het anker `#flipbooks`. Deze instellingen staan in de database (niet in de projectconfig), dus ze zijn ook op productie aan te passen.
+
 ## Gebruik in templates
 
 ```twig
@@ -125,5 +135,6 @@ Na het bewaren zet de dienst de PDF om. Het bewerkscherm ververst de status vanz
 - **Flipbooks beheren**: flipbooks aanmaken, bewerken en verwijderen.
 - **Huisstijl aanpassen**: de huisstijl en standaardfuncties van het account.
 - **Analytics bekijken**: de Analytics-pagina (ook zichtbaar met Flipbooks beheren).
+- **Privacy-instellingen aanpassen**: de Privacy-pagina.
 
 Verwijder je een flipbook (ook naar de prullenbak), dan verdwijnt het ook van de dienst; terugzetten laadt het opnieuw op.
