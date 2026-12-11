@@ -60,8 +60,19 @@ Een link blijft wel deelbaar: wie hem krijgt, kan het flipbook openen.
 | `flipbook_interaction` | zoeken, zoomen, overzicht, volledig scherm, download | + `interaction_type` |
 | `flipbook_download` | klik op downloaden | + `file_name` |
 | `flipbook_search` | zoekterm in het document | + `search_term` |
+| `flipbook_click` | klik op een link, paginasprong of video in het flipbook | + `click_type` (link, page, video), `link_url` |
 
 In GTM: maak een trigger "Aangepaste gebeurtenis" met naam `flipbook_download` (of regex `flipbook_.*`) en een GA4-event-tag die de parameters doorgeeft. Het element stuurt ook een DOM-event `flipbook:track` uit, voor eigen scripts.
+
+## Interactief: links en video's
+
+- **Links uit de PDF** (naar websites, e-mail, telefoon of een andere pagina) zijn automatisch klikbaar in de viewer. Uitzetten kan per flipbook of voor het hele account (Links uit de PDF klikbaar).
+- **Zones tekenen**: op het flipbookscherm, bij Interactief, klik je op "zones bewerken". Sleep op een pagina om een zone te tekenen en kies:
+  - **Link**: website, e-mailadres of telefoonnummer (eventueel in een nieuw tabblad);
+  - **Naar pagina**: springt naar een andere pagina;
+  - **Video**: YouTube, Vimeo of een MP4-link, af te spelen op de pagina zelf of in een pop-up.
+  Zones verplaats en vergroot je met de muis (of de pijltjestoetsen), Delete verwijdert ze. Ze blijven bewaard bij een nieuwe PDF en na terugzetten uit de prullenbak.
+- Klikken op links, paginasprongen en video's tellen mee in de Analytics en gaan als `flipbook_click` naar de analytics van de site.
 
 ## Analytics-pagina
 

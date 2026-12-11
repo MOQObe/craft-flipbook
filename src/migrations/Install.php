@@ -20,6 +20,7 @@ class Install extends Migration
                 'features' => $this->json(),
                 'branding' => $this->json(),
                 'urls' => $this->json(),
+                'hotspots' => $this->json(),
                 'error' => $this->text(),
                 'syncedAt' => $this->dateTime(),
                 'views' => $this->integer()->notNull()->defaultValue(0),

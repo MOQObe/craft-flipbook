@@ -30,7 +30,7 @@ use yii\base\Event;
  */
 class Plugin extends BasePlugin
 {
-    public $schemaVersion = '1.1.0';
+    public $schemaVersion = '1.2.0';
     public $hasCpSettings = true;
     public $hasCpSection = true;
 
@@ -77,6 +77,7 @@ class Plugin extends BasePlugin
             $e->rules['flipbook'] = ['template' => 'flipbook/flipbooks/_index'];
             $e->rules['flipbook/new'] = 'flipbook/flipbooks/edit';
             $e->rules['flipbook/<flipbookId:\d+>'] = 'flipbook/flipbooks/edit';
+            $e->rules['flipbook/<flipbookId:\d+>/zones'] = 'flipbook/zones/edit';
             $e->rules['flipbook/style'] = 'flipbook/style/index';
             $e->rules['flipbook/analytics'] = 'flipbook/analytics/index';
             $e->rules['flipbook/analytics/export'] = 'flipbook/analytics/export';

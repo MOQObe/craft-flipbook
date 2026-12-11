@@ -24,7 +24,7 @@ class Flipbook extends Element
     const STATUS_READY = 'ready';
     const STATUS_FAILED = 'failed';
 
-    const FEATURES = ['navigation', 'search', 'fullscreen', 'zoom', 'download', 'single_page', 'cover', 'start_page'];
+    const FEATURES = ['navigation', 'search', 'fullscreen', 'zoom', 'download', 'single_page', 'cover', 'start_page', 'links'];
     const BRANDING = ['background', 'toolbar', 'text', 'accent', 'line_width', 'icon_stroke', 'radius', 'font_family'];
 
     /** @var int|null */
@@ -43,6 +43,8 @@ class Flipbook extends Element
     public $branding = [];
     /** @var array view, embed, manifest, cover, cover_thumb, embed_code */
     public $urls = [];
+    /** @var array Interactive zones: page, x, y, w, h (fractions), type link|page|video, url, target, video, display, label. */
+    public $hotspots = [];
     /** @var string|null */
     public $error;
     /** @var mixed */
@@ -110,7 +112,7 @@ class Flipbook extends Element
     public function init()
     {
         parent::init();
-        foreach (['features', 'branding', 'urls'] as $attr) {
+        foreach (['features', 'branding', 'urls', 'hotspots'] as $attr) {
             $value = $this->$attr;
             // JSON columns come back as strings; values may be double-encoded.
             while (is_string($value)) {
@@ -321,6 +323,7 @@ class Flipbook extends Element
                 'features' => Json::encode($this->features ?: new \stdClass()),
                 'branding' => Json::encode($this->branding ?: new \stdClass()),
                 'urls' => Json::encode($this->urls ?: new \stdClass()),
+                'hotspots' => Json::encode(array_values((array) $this->hotspots)),
                 'error' => $this->error,
                 'syncedAt' => Db::prepareDateForDb($this->syncedAt),
             ], true, [], false);

@@ -90,6 +90,7 @@
     {{ m.boolSelect('Zoom'|t('flipbook'), 'zoom', flipbook, accountSettings) }}
     {{ m.boolSelect('Volledig scherm'|t('flipbook'), 'fullscreen', flipbook, accountSettings) }}
     {{ m.boolSelect('Downloadknop voor de PDF'|t('flipbook'), 'download', flipbook, accountSettings) }}
+    {{ m.boolSelect('Links uit de PDF klikbaar'|t('flipbook'), 'links', flipbook, accountSettings) }}
 
     <hr>
     <h2>{{ 'Huisstijl voor dit flipbook'|t('flipbook') }}</h2>
@@ -166,6 +167,10 @@
                 </div>
             {% endif %}
             {% if flipbook.isReady %}
+                <div class="data">
+                    <h5 class="heading">{{ 'Interactief'|t('flipbook') }}</h5>
+                    <div class="value"><a href="{{ url('flipbook/' ~ flipbook.id ~ '/zones') }}">{{ '{n} zones bewerken'|t('flipbook', { n: flipbook.hotspots|length }) }}</a></div>
+                </div>
                 <div class="data">
                     <h5 class="heading">{{ 'Weergaven'|t('flipbook') }}</h5>
                     <div class="value">{{ flipbook.views|number }}</div>
