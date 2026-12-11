@@ -93,6 +93,18 @@
     {{ m.boolSelect('Links uit de PDF klikbaar'|t('flipbook'), 'links', flipbook, accountSettings) }}
 
     <hr>
+    <h2>{{ 'Beveiliging'|t('flipbook') }}</h2>
+    {{ forms.passwordField({
+        label: 'Wachtwoord'|t('flipbook'),
+        instructions: "Leeg = iedereen met de link kan het flipbook bekijken. Met een wachtwoord zijn de pagina's, de tekst en de download pas zichtbaar nadat de bezoeker het wachtwoord ingaf (geldig tot 12 uur). Een nieuw wachtwoord sluit wie het oude kende meteen uit."|t('flipbook'),
+        id: 'password',
+        name: 'password',
+        value: flipbook.password,
+        autocomplete: 'new-password',
+        errors: flipbook.getErrors('password'),
+    }) }}
+
+    <hr>
     <h2>{{ 'Huisstijl voor dit flipbook'|t('flipbook') }}</h2>
     <p class="light">{{ 'Leeg = de huisstijl van het account.'|t('flipbook') }} {% if currentUser.can('flipbook-style') %}<a href="{{ url('flipbook/style') }}">{{ 'Huisstijl van het account aanpassen'|t('flipbook') }}</a>{% endif %}</p>
 
@@ -121,7 +133,7 @@
     {% if flipbook.isReady and flipbook.manifestUrl %}
         <div class="fb-preview-col">
             {% include 'flipbook/_preview' with {
-                manifestUrl: flipbook.manifestUrl,
+                manifestUrl: flipbook.previewManifestUrl,
                 baseSettings: accountSettings,
                 baseBranding: accountBranding,
             } only %}

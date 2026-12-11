@@ -45,6 +45,10 @@ class Flipbook extends Element
     public $urls = [];
     /** @var array Interactive zones: page, x, y, w, h (fractions), type link|page|video, url, target, video, display, label. */
     public $hotspots = [];
+    /** @var string|null Password in plain text (encrypted in the database). Empty = not protected. */
+    public $password;
+    /** @var bool Set when the password changed in this request, so the next sync sends it. */
+    public $passwordChanged = false;
     /** @var string|null */
     public $error;
     /** @var mixed */
@@ -112,6 +116,10 @@ class Flipbook extends Element
     public function init()
     {
         parent::init();
+        if (is_string($this->password) && strpos($this->password, 'enc:') === 0) {
+            $plain = Craft::$app->getSecurity()->decryptByKey((string) base64_decode(substr($this->password, 4)));
+            $this->password = $plain === false || $plain === '' ? null : $plain;
+        }
         foreach (['features', 'branding', 'urls', 'hotspots'] as $attr) {
             $value = $this->$attr;
             // JSON columns come back as strings; values may be double-encoded.
@@ -268,6 +276,43 @@ class Flipbook extends Element
         return $this->remoteStatus === self::STATUS_READY;
     }
 
+    public function getIsProtected(): bool
+    {
+        return $this->password !== null && $this->password !== '';
+    }
+
+    /** Manifest for previews in the CP: protected flipbooks get a temporary link from the service. */
+    public function getPreviewManifestUrl(): ?string
+    {
+        if (! $this->getIsProtected() || ! $this->remoteId) {
+            return $this->getManifestUrl();
+        }
+        $key = 'flipbook-preview-'.$this->id.'-'.md5((string) $this->password);
+        $url = Craft::$app->getCache()->get($key);
+        if (! $url) {
+            try {
+                $data = Plugin::getInstance()->api->get($this->remoteId);
+                $url = $data['urls']['preview_manifest'] ?? null;
+                if ($url) {
+                    Craft::$app->getCache()->set($key, $url, 6 * 3600);
+                }
+            } catch (\Throwable $e) {
+                Craft::warning($e->getMessage(), __METHOD__);
+            }
+        }
+
+        return $url ?: $this->getManifestUrl();
+    }
+
+    private function encryptedPassword()
+    {
+        if (! $this->getIsProtected()) {
+            return null;
+        }
+
+        return 'enc:'.base64_encode(Craft::$app->getSecurity()->encryptByKey((string) $this->password));
+    }
+
     public function getCoverUrl()
     {
         return $this->urls['cover'] ?? null;
@@ -324,6 +369,7 @@ class Flipbook extends Element
                 'branding' => Json::encode($this->branding ?: new \stdClass()),
                 'urls' => Json::encode($this->urls ?: new \stdClass()),
                 'hotspots' => Json::encode(array_values((array) $this->hotspots)),
+                'password' => $this->encryptedPassword(),
                 'error' => $this->error,
                 'syncedAt' => Db::prepareDateForDb($this->syncedAt),
             ], true, [], false);

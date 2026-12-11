@@ -74,6 +74,10 @@ In GTM: maak een trigger "Aangepaste gebeurtenis" met naam `flipbook_download` (
   Zones verplaats en vergroot je met de muis (of de pijltjestoetsen), Delete verwijdert ze. Ze blijven bewaard bij een nieuwe PDF en na terugzetten uit de prullenbak.
 - Klikken op links, paginasprongen en video's tellen mee in de Analytics en gaan als `flipbook_click` naar de analytics van de site.
 
+## Wachtwoord
+
+Per flipbook kan je onder Beveiliging een wachtwoord instellen. Bezoekers zien dan eerst een wachtwoordscherm in de huisstijl van het flipbook; pagina's, tekst en download komen pas na het juiste wachtwoord (de toegang blijft 12 uur geldig in dat tabblad). De pagina-afbeeldingen staan dan niet meer publiek op de dienst. Een nieuw wachtwoord sluit wie het oude kende meteen uit. Downloaden via `/flipbook-download/<id>` kan niet bij een beveiligd flipbook, enkel via de knop in de viewer na het ingeven van het wachtwoord. Het wachtwoord wordt versleuteld bewaard in de database.
+
 ## Analytics-pagina
 
 Onder **Flipbooks → Analytics** staat een rapport per periode (maand, jaar, laatste 30 dagen of zelf gekozen) voor alle flipbooks of één:

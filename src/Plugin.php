@@ -30,7 +30,7 @@ use yii\base\Event;
  */
 class Plugin extends BasePlugin
 {
-    public $schemaVersion = '1.2.0';
+    public $schemaVersion = '1.3.0';
     public $hasCpSettings = true;
     public $hasCpSection = true;
 

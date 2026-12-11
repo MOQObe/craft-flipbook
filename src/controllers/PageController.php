@@ -35,7 +35,7 @@ class PageController extends Controller
         }
         $flipbook = Flipbook::find()->id($flipbookId)->one();
         $asset = $flipbook ? $flipbook->getAsset() : null;
-        if (! $flipbook || ! $asset || ! $flipbook->remoteId || ! $flipbook->getIsReady()) {
+        if (! $flipbook || ! $asset || ! $flipbook->remoteId || ! $flipbook->getIsReady() || $flipbook->getIsProtected()) {
             throw new NotFoundHttpException();
         }
 

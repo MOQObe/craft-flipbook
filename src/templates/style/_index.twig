@@ -109,7 +109,7 @@
         {% if sample and sample.manifestUrl %}
             <div class="fb-preview-col">
                 {% include 'flipbook/_preview' with {
-                    manifestUrl: sample.manifestUrl,
+                    manifestUrl: sample.previewManifestUrl,
                     baseSettings: account.defaults.settings ?? {},
                     baseBranding: (account.defaults.branding ?? {})|merge(account.branding.font_url ?? false ? { font_url: account.branding.font_url, font_family: account.branding.font_family ?? null } : {}),
                 } only %}
