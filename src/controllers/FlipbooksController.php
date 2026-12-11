@@ -24,6 +24,7 @@ class FlipbooksController extends Controller
 
     public function actionEdit(?int $flipbookId = null, ?Flipbook $flipbook = null): Response
     {
+        Plugin::getInstance()->flipbooks->refreshStats();
         if (! $flipbook) {
             if ($flipbookId) {
                 $flipbook = Flipbook::find()->id($flipbookId)->status(null)->site('*')->unique()->one()

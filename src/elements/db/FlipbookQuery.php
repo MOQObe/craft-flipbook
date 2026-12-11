@@ -52,6 +52,10 @@ class FlipbookQuery extends ElementQuery
             'flipbook_flipbooks.urls',
             'flipbook_flipbooks.error',
             'flipbook_flipbooks.syncedAt',
+            'flipbook_flipbooks.views',
+            'flipbook_flipbooks.uniqueVisitors',
+            'flipbook_flipbooks.interactions',
+            'flipbook_flipbooks.downloads',
         ]);
 
         if ($this->assetId !== null) {

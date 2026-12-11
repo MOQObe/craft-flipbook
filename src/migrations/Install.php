@@ -22,6 +22,11 @@ class Install extends Migration
                 'urls' => $this->json(),
                 'error' => $this->text(),
                 'syncedAt' => $this->dateTime(),
+                'views' => $this->integer()->notNull()->defaultValue(0),
+                'uniqueVisitors' => $this->integer()->notNull()->defaultValue(0),
+                'interactions' => $this->integer()->notNull()->defaultValue(0),
+                'downloads' => $this->integer()->notNull()->defaultValue(0),
+                'statsUpdatedAt' => $this->dateTime(),
                 'PRIMARY KEY([[id]])',
             ]);
             $this->createIndex(null, '{{%flipbook_flipbooks}}', ['remoteId'], false);

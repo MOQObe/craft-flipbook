@@ -3,6 +3,8 @@
 {% set elementType = 'moqo\\flipbook\\elements\\Flipbook' %}
 {% set selectedSubnavItem = 'flipbooks' %}
 
+{% do craft.flipbook.refreshStats() %}
+
 {% block actionButton %}
     <a class="btn submit add icon" href="{{ url('flipbook/new') }}">{{ 'Nieuw flipbook'|t('flipbook') }}</a>
 {% endblock %}

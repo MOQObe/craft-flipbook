@@ -30,7 +30,7 @@ use yii\base\Event;
  */
 class Plugin extends BasePlugin
 {
-    public string $schemaVersion = '1.0.0';
+    public string $schemaVersion = '1.1.0';
     public bool $hasCpSettings = true;
     public bool $hasCpSection = true;
 
@@ -73,6 +73,11 @@ class Plugin extends BasePlugin
         // Front-end access to the plugin's default page template (moqo-flipbook/_page).
         Event::on(View::class, View::EVENT_REGISTER_SITE_TEMPLATE_ROOTS, function (RegisterTemplateRootsEvent $e) {
             $e->roots['moqo-flipbook'] = $this->getBasePath().DIRECTORY_SEPARATOR.'templates';
+        });
+
+        // Download of the PDF through the site itself (counted, and the service URL stays hidden).
+        Event::on(UrlManager::class, UrlManager::EVENT_REGISTER_SITE_URL_RULES, function (RegisterUrlRulesEvent $e) {
+            $e->rules['flipbook-download/<flipbookId:\\d+>'] = 'flipbook/page/download';
         });
 
         Event::on(UrlManager::class, UrlManager::EVENT_REGISTER_CP_URL_RULES, function (RegisterUrlRulesEvent $e) {

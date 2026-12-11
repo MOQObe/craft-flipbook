@@ -44,6 +44,10 @@ class Flipbook extends Element
     public mixed $urls = [];
     public ?string $error = null;
     public mixed $syncedAt = null;
+    public int $views = 0;
+    public int $uniqueVisitors = 0;
+    public int $interactions = 0;
+    public int $downloads = 0;
 
     public static function displayName(): string
     {
@@ -126,6 +130,10 @@ class Flipbook extends Element
             'asset' => ['label' => Craft::t('flipbook', 'PDF')],
             'uri' => ['label' => Craft::t('app', 'URI')],
             'link' => ['label' => Craft::t('app', 'Link'), 'icon' => 'world'],
+            'views' => ['label' => Craft::t('flipbook', 'Weergaven')],
+            'uniqueVisitors' => ['label' => Craft::t('flipbook', 'Unieke bezoekers')],
+            'interactions' => ['label' => Craft::t('flipbook', 'Interacties')],
+            'downloads' => ['label' => Craft::t('flipbook', 'Downloads')],
             'dateCreated' => ['label' => Craft::t('app', 'Date Created')],
             'dateUpdated' => ['label' => Craft::t('app', 'Date Updated')],
         ];
@@ -133,13 +141,17 @@ class Flipbook extends Element
 
     protected static function defineDefaultTableAttributes(string $source): array
     {
-        return ['remoteStatus', 'pageCount', 'asset', 'link', 'dateCreated'];
+        return ['remoteStatus', 'views', 'uniqueVisitors', 'interactions', 'downloads', 'link', 'dateCreated'];
     }
 
     protected static function defineSortOptions(): array
     {
         return [
             'title' => Craft::t('app', 'Title'),
+            'flipbook_flipbooks.views' => Craft::t('flipbook', 'Weergaven'),
+            'flipbook_flipbooks.uniqueVisitors' => Craft::t('flipbook', 'Unieke bezoekers'),
+            'flipbook_flipbooks.interactions' => Craft::t('flipbook', 'Interacties'),
+            'flipbook_flipbooks.downloads' => Craft::t('flipbook', 'Downloads'),
             'dateCreated' => Craft::t('app', 'Date Created'),
             'dateUpdated' => Craft::t('app', 'Date Updated'),
         ];
@@ -162,6 +174,7 @@ class Flipbook extends Element
         return match ($attribute) {
             'remoteStatus' => $this->statusLabelHtml(),
             'pageCount' => $this->pageCount ? (string) $this->pageCount : '',
+            'views', 'uniqueVisitors', 'interactions', 'downloads' => Craft::$app->getFormatter()->asInteger((int) $this->$attribute),
             'asset' => ($asset = $this->getAsset()) ? Html::encode($asset->filename) : '',
             default => null,
         };
@@ -273,6 +286,12 @@ class Flipbook extends Element
      *     {{ flipbook.render({ mode: 'iframe' }) }}
      *     {{ flipbook.render({ height: '80vh', page: 3, class: 'my-book' }) }}
      */
+    /** Download of the PDF via this site; counted on the service. 404 when downloads are off for this flipbook. */
+    public function getDownloadUrl(): string
+    {
+        return UrlHelper::siteUrl('flipbook-download/'.$this->id);
+    }
+
     public function render(array $options = []): Markup
     {
         return Plugin::getInstance()->flipbooks->render($this, $options);
