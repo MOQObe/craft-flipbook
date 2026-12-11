@@ -90,12 +90,14 @@ class Api extends Component
     }
 
     /** Count an event that happened on this site (e.g. a download). */
-    public function event(string $remoteId, string $type, $ip = null, $userAgent = null): array
+    /** Count an event; with $count false the service only checks it (e.g. download allowed) and records nothing. */
+    public function event(string $remoteId, string $type, $ip = null, $userAgent = null, bool $count = true): array
     {
         return $this->request('POST', 'flipbooks/'.$remoteId.'/events', ['json' => [
             'type' => $type,
             'ip' => $ip,
             'user_agent' => $userAgent,
+            'count' => $count,
         ]]);
     }
 

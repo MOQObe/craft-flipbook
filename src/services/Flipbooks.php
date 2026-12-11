@@ -39,6 +39,13 @@ window.addEventListener('message', function (e) {
 });
 JS;
 
+    /** Iframes with consent: the viewer script answers context, consent and analytics questions from the frames. */
+    private const FRAME_CONSENT_JS = <<<'JS'
+document.addEventListener('DOMContentLoaded', function () {
+    if (window.MoqoFlipbook && window.MoqoFlipbook.listenToFrames) { window.MoqoFlipbook.listenToFrames(); }
+});
+JS;
+
     /**
      * Send the flipbook to the service: upload the PDF the first time, replace it when the asset changed,
      * and always push title, features and branding.
@@ -181,12 +188,21 @@ JS;
             return Template::raw(Html::tag('div', Html::encode($text), ['class' => array_filter(['flipbook-pending', $class])]));
         }
 
+        $consent = Plugin::getInstance()->privacy->consentRequired();
+
         if ($mode === 'iframe') {
-            Craft::$app->getView()->registerJs(self::FRAME_LISTENER_JS, \yii\web\View::POS_END, 'moqo-flipbook-listener');
+            $view = Craft::$app->getView();
+            if ($consent) {
+                // The framed flipbook asks this page for consent: the viewer script recognises the cookie banners.
+                $view->registerJsFile(Plugin::getInstance()->api->viewerScriptUrl(), ['defer' => true], 'moqo-flipbook');
+                $view->registerJs(self::FRAME_CONSENT_JS, \yii\web\View::POS_END, 'moqo-flipbook-listener');
+            } else {
+                $view->registerJs(self::FRAME_LISTENER_JS, \yii\web\View::POS_END, 'moqo-flipbook-listener');
+            }
             $style = 'width:100%;border:0;'.(isset($options['height']) ? 'height:'.$options['height'] : 'aspect-ratio:'.$this->aspectRatio($flipbook));
             // Version in the URL: a changed style or PDF shows without a hard refresh.
             $version = substr(md5(Json::encode([$flipbook->remoteVersion, $flipbook->features, $flipbook->branding, $flipbook->dateUpdated ? $flipbook->dateUpdated->getTimestamp() : null])), 0, 8);
-            $src = $flipbook->getEmbedUrl().'?v='.$version.(isset($options['page']) ? '#p='.(int) $options['page'] : '');
+            $src = $flipbook->getEmbedUrl().'?v='.$version.($consent ? '&consent=1' : '').(isset($options['page']) ? '#p='.(int) $options['page'] : '');
 
             return Template::raw(Html::tag('iframe', '', [
                 'src' => $src,
@@ -211,6 +227,7 @@ JS;
             'deeplink' => ! empty($options['deeplink']) ? true : null,
             'download-url' => $flipbook->getIsProtected() ? null : $flipbook->getDownloadUrl(),
             'data-nosnippet' => true,
+            'consent' => $consent ? true : null,
         ];
 
         return Template::raw(Html::tag('moqo-flipbook', '', array_filter($attributes, function ($v) {

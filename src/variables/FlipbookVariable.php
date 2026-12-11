@@ -28,6 +28,12 @@ class FlipbookVariable
         return \moqo\flipbook\Plugin::getInstance()->api->viewerScriptUrl();
     }
 
+    /** The paragraph about flipbooks for the privacy statement (also inserted automatically on the chosen page). */
+    public function privacyText(): \Twig\Markup
+    {
+        return new \Twig\Markup(\moqo\flipbook\Plugin::getInstance()->privacy->html(), 'UTF-8');
+    }
+
     public function render($flipbook, array $options = [])
     {
         return $flipbook instanceof Flipbook ? $flipbook->render($options) : null;

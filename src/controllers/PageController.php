@@ -39,8 +39,10 @@ class PageController extends Controller
             throw new NotFoundHttpException();
         }
 
+        // ?nostats=1: the visitor gave no consent for statistics, so only check that downloading is allowed.
+        $count = ! $this->request->getQueryParam('nostats');
         try {
-            Plugin::getInstance()->api->event($flipbook->remoteId, 'download', $this->request->getUserIP(), $this->request->getUserAgent());
+            Plugin::getInstance()->api->event($flipbook->remoteId, 'download', $this->request->getUserIP(), $this->request->getUserAgent(), $count);
         } catch (\Throwable $e) {
             if ((int) $e->getCode() === 403) {
                 throw new NotFoundHttpException(Craft::t('flipbook', 'Downloaden staat uit voor dit flipbook.'));
