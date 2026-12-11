@@ -1,0 +1,435 @@
+{% extends '_layouts/cp' %}
+{% import _self as m %}
+
+{% set title = 'Analytics'|t('flipbook') %}
+{% set selectedSubnavItem = 'analytics' %}
+{% set r = report %}
+{% set single = filters.flipbook ? true : false %}
+
+{% macro duration(seconds) %}{% apply spaceless %}
+    {% set s = seconds|default(0) %}
+    {% if s >= 60 %}{{ (s // 60) }} min {{ s % 60 }} s{% else %}{{ s }} s{% endif %}
+{% endapply %}{% endmacro %}
+
+{% macro delta(value) %}{% apply spaceless %}
+    {% if value is not null %}
+        <span class="fb-delta {{ value > 0 ? 'up' : (value < 0 ? 'down' : '') }}" title="{{ 'Ten opzichte van de vorige periode'|t('flipbook') }}">
+            {{ value > 0 ? '▲' : (value < 0 ? '▼' : '') }} {{ value|abs }}%
+        </span>
+    {% else %}
+        <span class="fb-delta light">–</span>
+    {% endif %}
+{% endapply %}{% endmacro %}
+
+{% macro bars(rows, labels, total) %}
+    <table class="fb-bars">
+        {% for row in rows %}
+            {% set pct = total ? (row.views / total * 100) : 0 %}
+            <tr>
+                <th>{{ labels[row.name] ?? row.name ?? '–' }}</th>
+                <td class="fb-bar-cell"><span class="fb-bar" style="width: {{ max(1, pct)|round(1) }}%"></span></td>
+                <td class="fb-num">{{ row.views|number }}</td>
+                <td class="fb-num light">{{ pct|round }}%</td>
+            </tr>
+        {% endfor %}
+    </table>
+{% endmacro %}
+
+{% block actionButton %}
+    {% if r %}
+        <a class="btn" href="{{ url('flipbook/analytics/export', craft.app.request.queryParams|filter((v, k) => k != 'p')) }}" data-icon="download">{{ 'Exporteer CSV'|t('flipbook') }}</a>
+    {% endif %}
+{% endblock %}
+
+{% block content %}
+    <form method="get" action="{{ url('flipbook/analytics') }}" class="fb-filters" id="fb-filters">
+        <div class="select">
+            <select name="period" id="fb-period" aria-label="{{ 'Periode'|t('flipbook') }}">
+                {% for value, label in { month: 'Maand'|t('flipbook'), year: 'Jaar'|t('flipbook'), '30d': 'Laatste 30 dagen'|t('flipbook'), custom: 'Aangepast'|t('flipbook') } %}
+                    <option value="{{ value }}" {{ filters.period == value ? 'selected' }}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="select" data-period="month">
+            <select name="month" aria-label="{{ 'Maand'|t('flipbook') }}">
+                {% for o in months %}<option value="{{ o.value }}" {{ filters.month == o.value ? 'selected' }}>{{ o.label }}</option>{% endfor %}
+            </select>
+        </div>
+        <div class="select" data-period="year">
+            <select name="year" aria-label="{{ 'Jaar'|t('flipbook') }}">
+                {% for y in years %}<option value="{{ y }}" {{ filters.year == y ? 'selected' }}>{{ y }}</option>{% endfor %}
+            </select>
+        </div>
+        <span data-period="custom" class="fb-range">
+            <input type="date" class="text" name="from" value="{{ filters.from }}" aria-label="{{ 'Van'|t('flipbook') }}">
+            <span class="light">–</span>
+            <input type="date" class="text" name="to" value="{{ filters.to }}" aria-label="{{ 'Tot en met'|t('flipbook') }}">
+        </span>
+        <div class="select">
+            <select name="flipbook" aria-label="{{ 'Flipbook'|t('flipbook') }}">
+                <option value="">{{ 'Alle flipbooks'|t('flipbook') }}</option>
+                {% for f in flipbooks %}<option value="{{ f.id }}" {{ filters.flipbook == f.id ? 'selected' }}>{{ f.title }}</option>{% endfor %}
+            </select>
+        </div>
+        <button type="submit" class="btn">{{ 'Toon'|t('flipbook') }}</button>
+        {% if r %}
+            <span class="light fb-period-label">{{ r.range.from|date('j/n/Y') }} – {{ r.range.to|date('j/n/Y') }}</span>
+        {% endif %}
+    </form>
+
+    {% if error %}
+        <div class="readable"><p class="error">{{ error }}</p></div>
+    {% elseif r %}
+        {% set t = r.totals %}
+        <div class="fb-tiles">
+            {% for tile in [
+                { key: 'views', label: 'Weergaven'|t('flipbook'), value: t.views|number },
+                { key: 'unique_visitors', label: 'Unieke bezoekers'|t('flipbook'), value: t.unique_visitors|number },
+                { key: 'downloads', label: 'Downloads'|t('flipbook'), value: t.downloads|number },
+                { key: 'download_rate', label: 'Downloadratio'|t('flipbook'), value: t.download_rate ~ '%' },
+                { key: 'avg_seconds', label: 'Gem. leestijd'|t('flipbook'), value: m.duration(t.avg_seconds) },
+                { key: 'pages_per_visit', label: "Pagina's per bezoek"|t('flipbook'), value: t.pages_per_visit },
+                { key: 'interactions', label: 'Interacties'|t('flipbook'), value: t.interactions|number },
+                { key: 'countries', label: 'Landen'|t('flipbook'), value: t.countries|number },
+            ] %}
+                <div class="fb-tile">
+                    <div class="fb-tile-label">{{ tile.label }}</div>
+                    <div class="fb-tile-value">{{ tile.value }}</div>
+                    {{ m.delta(r.delta[tile.key] ?? null) }}
+                </div>
+            {% endfor %}
+        </div>
+
+        <section class="fb-card">
+            <div class="fb-card-head">
+                <h2>{{ 'Verloop'|t('flipbook') }} <span class="light">({{ r.range.interval == 'day' ? 'per dag'|t('flipbook') : 'per maand'|t('flipbook') }})</span></h2>
+                <div class="btngroup small" id="fb-metric">
+                    <button type="button" class="btn small active" data-metric="visits">{{ 'Bezoek'|t('flipbook') }}</button>
+                    <button type="button" class="btn small" data-metric="downloads">{{ 'Downloads'|t('flipbook') }}</button>
+                    <button type="button" class="btn small" data-metric="interactions">{{ 'Interacties'|t('flipbook') }}</button>
+                </div>
+            </div>
+            <div class="fb-legend" id="fb-legend"></div>
+            <div class="fb-chart" id="fb-chart"></div>
+        </section>
+
+        <div class="fb-grid">
+            <section class="fb-card">
+                <h2>{{ 'Landen'|t('flipbook') }}</h2>
+                {% if r.countries|length %}
+                    <table class="fb-table">
+                        <thead><tr><th>{{ 'Land'|t('flipbook') }}</th><th></th><th class="fb-num">{{ 'Weergaven'|t('flipbook') }}</th><th class="fb-num">{{ 'Uniek'|t('flipbook') }}</th><th class="fb-num">{{ 'Downloads'|t('flipbook') }}</th></tr></thead>
+                        <tbody>
+                        {% for c in r.countries|slice(0, 15) %}
+                            <tr>
+                                <td class="fb-country"><span class="fb-flag" aria-hidden="true">{{ c.flag }}</span> {{ c.name }}</td>
+                                <td class="fb-bar-cell"><span class="fb-bar" style="width: {{ max(1, c.views / r.maxCountry * 100)|round(1) }}%"></span></td>
+                                <td class="fb-num">{{ c.views|number }}</td>
+                                <td class="fb-num">{{ c.unique_visitors|number }}</td>
+                                <td class="fb-num">{{ c.downloads|number }}</td>
+                            </tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                    {% if r.countries|length > 15 %}<p class="light smalltext">{{ '+ {n} andere landen (zie CSV-export)'|t('flipbook', { n: r.countries|length - 15 }) }}</p>{% endif %}
+                {% else %}
+                    <p class="light">{{ 'Nog geen gegevens in deze periode.'|t('flipbook') }}</p>
+                {% endif %}
+            </section>
+
+            <section class="fb-card">
+                <h2>{{ 'Toestellen'|t('flipbook') }}</h2>
+                {% if r.devices|length %}{{ m.bars(r.devices, r.deviceLabels, t.views) }}{% else %}<p class="light">–</p>{% endif %}
+                <h2 class="fb-mt">{{ 'Browsers'|t('flipbook') }}</h2>
+                {% if r.browsers|length %}{{ m.bars(r.browsers, {}, t.views) }}{% else %}<p class="light">–</p>{% endif %}
+            </section>
+
+            <section class="fb-card">
+                <h2>{{ 'Verwijzers'|t('flipbook') }}</h2>
+                <p class="light smalltext">{{ 'Waar bezoekers vandaan kwamen voor ze het flipbook openden.'|t('flipbook') }}</p>
+                {% if r.referrers|length %}{{ m.bars(r.referrers, { '': 'Rechtstreeks of eigen site'|t('flipbook') }, t.views) }}{% else %}<p class="light">–</p>{% endif %}
+            </section>
+
+            <section class="fb-card">
+                <h2>{{ "Pagina's op je site"|t('flipbook') }}</h2>
+                <p class="light smalltext">{{ 'Waar het flipbook bekeken werd.'|t('flipbook') }}</p>
+                {% if r.sources|length %}
+                    <table class="fb-bars">
+                        {% for row in r.sources %}
+                            <tr>
+                                <th class="fb-url" title="{{ row.name }}">{{ row.name|replace('/^https?:\\/\\//', '') }}</th>
+                                <td class="fb-num">{{ row.views|number }}</td>
+                            </tr>
+                        {% endfor %}
+                    </table>
+                {% else %}<p class="light">–</p>{% endif %}
+            </section>
+        </div>
+
+        {% if single %}
+            <section class="fb-card">
+                <h2>{{ "Bereik per pagina"|t('flipbook') }}</h2>
+                <p class="light smalltext">{{ 'Welk deel van de lezers elke pagina zag. Een daling toont waar men afhaakt.'|t('flipbook') }}</p>
+                {% if r.pages|length %}
+                    <div class="fb-pages" role="list">
+                        {% for p in r.pages %}
+                            <div class="fb-page" role="listitem" title="{{ 'Pagina {page}: {views} lezers ({reach}%)'|t('flipbook', { page: p.page, views: p.views, reach: p.reach }) }}">
+                                <span class="fb-page-bar" style="height: {{ max(2, p.reach) }}%"></span>
+                                <span class="fb-page-num">{{ p.page }}</span>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% else %}<p class="light">{{ 'Nog geen gegevens in deze periode.'|t('flipbook') }}</p>{% endif %}
+            </section>
+        {% endif %}
+
+        <div class="fb-grid">
+            <section class="fb-card">
+                <h2>{{ 'Wanneer wordt er gelezen?'|t('flipbook') }}</h2>
+                <p class="light smalltext">{{ 'Weergaven per weekdag en uur.'|t('flipbook') }}</p>
+                {% set days = ['ma', 'di', 'wo', 'do', 'vr', 'za', 'zo'] %}
+                <table class="fb-heat">
+                    <colgroup><col style="width: 30px">{% for h in 0..23 %}<col>{% endfor %}</colgroup>
+                    <tbody>
+                    {% for d, hours in r.weekdays %}
+                        <tr>
+                            <th>{{ days[d]|t('flipbook') }}</th>
+                            {% for h, n in hours %}
+                                {% set a = n ? (0.12 + 0.88 * n / r.maxWeek) : 0 %}
+                                <td title="{{ days[d]|t('flipbook') }} {{ h }}:00 – {{ h + 1 }}:00: {{ n }}" style="{{ n ? 'background: rgba(37,125,224,' ~ a|round(2) ~ ')' }}"></td>
+                            {% endfor %}
+                        </tr>
+                    {% endfor %}
+                    <tr class="fb-heat-hours"><th></th>{% for h in 0..23 %}<td>{{ h % 6 == 0 ? h }}</td>{% endfor %}</tr>
+                    </tbody>
+                </table>
+            </section>
+
+            <section class="fb-card">
+                <h2>{{ 'Zoektermen'|t('flipbook') }}</h2>
+                <p class="light smalltext">{{ 'Waar lezers naar zochten in het document.'|t('flipbook') }}</p>
+                {% if r.searches|length %}
+                    <table class="fb-bars">
+                        {% for s in r.searches %}<tr><th>{{ s.term }}</th><td class="fb-num">{{ s.count|number }}</td></tr>{% endfor %}
+                    </table>
+                {% else %}<p class="light">–</p>{% endif %}
+            </section>
+        </div>
+
+        {% if not single %}
+            <section class="fb-card">
+                <h2>{{ 'Per flipbook'|t('flipbook') }}</h2>
+                {% if r.flipbooks|length %}
+                    <table class="data fullwidth fb-table">
+                        <thead><tr>
+                            <th>{{ 'Flipbook'|t('flipbook') }}</th>
+                            <th class="fb-num">{{ 'Weergaven'|t('flipbook') }}</th>
+                            <th class="fb-num">{{ 'Unieke bezoekers'|t('flipbook') }}</th>
+                            <th class="fb-num">{{ 'Downloads'|t('flipbook') }}</th>
+                            <th class="fb-num">{{ 'Interacties'|t('flipbook') }}</th>
+                            <th class="fb-num">{{ 'Gem. leestijd'|t('flipbook') }}</th>
+                            <th></th>
+                        </tr></thead>
+                        <tbody>
+                        {% for f in r.flipbooks %}
+                            <tr>
+                                <td><a href="{{ url('flipbook/analytics', craft.app.request.queryParams|merge({ flipbook: f.elementId })|filter((v, k) => k != 'p')) }}">{{ f.title }}</a></td>
+                                <td class="fb-num">{{ f.views|number }}</td>
+                                <td class="fb-num">{{ f.unique_visitors|number }}</td>
+                                <td class="fb-num">{{ f.downloads|number }}</td>
+                                <td class="fb-num">{{ f.interactions|number }}</td>
+                                <td class="fb-num">{{ m.duration(f.avg_seconds) }}</td>
+                                <td><a href="{{ f.cpEditUrl }}" class="light">{{ 'Bewerken'|t('flipbook') }}</a></td>
+                            </tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                {% else %}
+                    <p class="light">{{ 'Nog geen gegevens in deze periode.'|t('flipbook') }}</p>
+                {% endif %}
+            </section>
+        {% endif %}
+
+        <p class="light smalltext">{{ 'Zonder cookies: IP-adressen worden niet bewaard, een bezoeker wordt per dag één keer als uniek geteld en bots tellen niet mee. Landen komen uit een lokale database van DB-IP.com.'|t('flipbook') }}</p>
+    {% endif %}
+{% endblock %}
+
+{% css %}
+    .fb-filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 24px; }
+    .fb-filters > [data-period] { display: none !important; }
+    .fb-filters[data-period="month"] > [data-period="month"], .fb-filters[data-period="year"] > [data-period="year"] { display: inline-block !important; }
+    .fb-filters[data-period="custom"] > [data-period="custom"] { display: inline-flex !important; gap: 6px; align-items: center; }
+    .fb-range input { width: auto; }
+    .fb-period-label { margin-left: 4px; }
+    .fb-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 24px; }
+    .fb-tile { background: var(--gray-050, #f3f7fc); border-radius: 6px; padding: 14px 16px; }
+    .fb-tile-label { color: var(--light-text-color, #606d7b); font-size: 12px; }
+    .fb-tile-value { font-size: 24px; font-weight: 600; line-height: 1.3; font-variant-numeric: tabular-nums; }
+    .fb-delta { font-size: 12px; color: var(--light-text-color, #606d7b); }
+    .fb-delta.up { color: #0b7a2a; } .fb-delta.down { color: #b4232c; }
+    .fb-card { border: 1px solid var(--hairline-color, rgba(51,64,77,.1)); border-radius: 6px; padding: 16px 20px; margin-bottom: 24px; }
+    .fb-card h2 { margin: 0 0 8px; font-size: 15px; }
+    .fb-card .fb-mt { margin-top: 20px; }
+    .fb-card-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .fb-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 0 24px; }
+    .fb-num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .fb-table { width: 100%; }
+    .fb-table td, .fb-table th { padding: 5px 6px; }
+    .fb-bars { width: 100%; border-collapse: collapse; }
+    .fb-bars th { font-weight: normal; text-align: left; padding: 5px 8px 5px 0; white-space: nowrap; max-width: 260px; overflow: hidden; text-overflow: ellipsis; }
+    .fb-bars td { padding: 5px 0 5px 8px; }
+    .fb-bar-cell { width: 45%; }
+    .fb-bar { display: block; height: 8px; border-radius: 0 4px 4px 0; background: #257de0; }
+    .fb-url { max-width: 380px !important; }
+    .fb-flag { font-size: 16px; margin-right: 4px; }
+    .fb-country { white-space: nowrap; }
+    .fb-chart { position: relative; height: 260px; }
+    .fb-chart svg { display: block; width: 100%; height: 100%; overflow: visible; }
+    .fb-chart .grid line { stroke: rgba(51,64,77,.1); }
+    .fb-chart .axis text { fill: var(--light-text-color, #606d7b); font-size: 11px; }
+    .fb-tip { position: absolute; pointer-events: none; background: #fff; border: 1px solid rgba(51,64,77,.15); box-shadow: 0 2px 8px rgba(0,0,0,.08); border-radius: 6px; padding: 8px 10px; font-size: 12px; white-space: nowrap; transform: translate(-50%, -100%); z-index: 2; }
+    .fb-tip i { display: inline-block; width: 10px; height: 3px; border-radius: 2px; margin-right: 6px; vertical-align: middle; }
+    .fb-legend { display: flex; gap: 16px; font-size: 12px; margin: 4px 0 8px; color: var(--light-text-color, #606d7b); }
+    .fb-legend i { display: inline-block; width: 14px; height: 3px; border-radius: 2px; margin-right: 6px; vertical-align: middle; }
+    .fb-pages { display: flex; align-items: flex-end; gap: 2px; height: 160px; padding-bottom: 18px; overflow-x: auto; }
+    .fb-page { flex: 1 0 10px; max-width: 36px; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; position: relative; }
+    .fb-page-bar { display: block; background: #257de0; border-radius: 4px 4px 0 0; min-height: 2px; }
+    .fb-page:hover .fb-page-bar { background: #1a5fae; }
+    .fb-page-num { position: absolute; bottom: -18px; left: 0; right: 0; text-align: center; font-size: 10px; color: var(--light-text-color, #606d7b); }
+    .fb-heat { border-collapse: separate; border-spacing: 2px; width: 100%; table-layout: fixed; }
+    .fb-heat th { font-weight: normal; white-space: nowrap; font-size: 11px; color: var(--light-text-color, #606d7b); text-align: left; }
+    .fb-heat td { height: 16px; background: var(--gray-050, #f3f7fc); border-radius: 2px; }
+    .fb-heat .fb-heat-hours td { background: none; font-size: 10px; color: var(--light-text-color, #606d7b); height: auto; white-space: nowrap; overflow: visible; }
+{% endcss %}
+
+{% if r %}
+{% js %}
+(function () {
+    var data = {{ r.timeseries|json_encode|raw }};
+    var labels = {
+        views: {{ 'Weergaven'|t('flipbook')|json_encode|raw }},
+        unique_visitors: {{ 'Unieke bezoekers'|t('flipbook')|json_encode|raw }},
+        downloads: {{ 'Downloads'|t('flipbook')|json_encode|raw }},
+        interactions: {{ 'Interacties'|t('flipbook')|json_encode|raw }}
+    };
+    var sets = {
+        visits: [['views', '#257de0'], ['unique_visitors', '#f47230']],
+        downloads: [['downloads', '#257de0']],
+        interactions: [['interactions', '#257de0']]
+    };
+    var el = document.getElementById('fb-chart');
+    var legend = document.getElementById('fb-legend');
+    var ns = 'http://www.w3.org/2000/svg';
+
+    function node(name, attrs, parent) {
+        var n = document.createElementNS(ns, name);
+        for (var k in attrs) { n.setAttribute(k, attrs[k]); }
+        if (parent) { parent.appendChild(n); }
+        return n;
+    }
+    function niceMax(v) {
+        if (v <= 4) { return 4; }
+        var p = Math.pow(10, Math.floor(Math.log10(v))), f = v / p;
+        return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * p;
+    }
+    function fmt(n) { return Number(n).toLocaleString(document.documentElement.lang || 'nl'); }
+
+    function draw(metric) {
+        var series = sets[metric];
+        el.innerHTML = '';
+        legend.innerHTML = series.length > 1 ? series.map(function (s) {
+            return '<span><i style="background:' + s[1] + '"></i>' + labels[s[0]] + '</span>';
+        }).join('') : '';
+        var w = el.clientWidth, h = el.clientHeight, m = { t: 10, r: 12, b: 26, l: 40 };
+        var iw = w - m.l - m.r, ih = h - m.t - m.b, n = data.length;
+        var max = niceMax(Math.max.apply(null, data.map(function (d) {
+            return Math.max.apply(null, series.map(function (s) { return d[s[0]]; }));
+        })));
+        var x = function (i) { return m.l + (n === 1 ? iw / 2 : i * iw / (n - 1)); };
+        var y = function (v) { return m.t + ih - v / max * ih; };
+        var svg = node('svg', { viewBox: '0 0 ' + w + ' ' + h, role: 'img', 'aria-label': series.map(function (s) { return labels[s[0]]; }).join(', ') }, el);
+
+        var grid = node('g', { 'class': 'grid' }, svg), axis = node('g', { 'class': 'axis' }, svg);
+        var ticks = max % 4 === 0 ? 4 : 5;
+        for (var g = 0; g <= ticks; g++) {
+            var v = max / ticks * g;
+            node('line', { x1: m.l, x2: w - m.r, y1: y(v), y2: y(v) }, grid);
+            var t = node('text', { x: m.l - 8, y: y(v) + 4, 'text-anchor': 'end' }, axis);
+            t.textContent = fmt(Math.round(v));
+        }
+        var step = Math.max(1, Math.ceil(n / Math.max(2, Math.floor(iw / 60))));
+        data.forEach(function (d, i) {
+            if (i % step === 0 || i === n - 1 && n < 14) {
+                var t = node('text', { x: x(i), y: h - 6, 'text-anchor': 'middle' }, axis);
+                t.textContent = d.short;
+            }
+        });
+
+        series.forEach(function (s) {
+            var path = data.map(function (d, i) { return (i ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(d[s[0]]).toFixed(1); }).join(' ');
+            if (series.length === 1) {
+                node('path', { d: path + ' L' + x(n - 1) + ' ' + y(0) + ' L' + x(0) + ' ' + y(0) + ' Z', fill: s[1], opacity: 0.12 }, svg);
+            }
+            node('path', { d: path, fill: 'none', stroke: s[1], 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }, svg);
+            if (n <= 40) {
+                data.forEach(function (d, i) { node('circle', { cx: x(i), cy: y(d[s[0]]), r: 2.5, fill: s[1] }, svg); });
+            }
+        });
+
+        // Hover: crosshair + tooltip with every series of that date.
+        var cross = node('line', { y1: m.t, y2: m.t + ih, stroke: 'rgba(51,64,77,.35)', 'stroke-dasharray': '3 3', visibility: 'hidden' }, svg);
+        var dots = series.map(function (s) { return node('circle', { r: 5, fill: s[1], stroke: '#fff', 'stroke-width': 2, visibility: 'hidden' }, svg); });
+        var tip = document.createElement('div');
+        tip.className = 'fb-tip';
+        tip.hidden = true;
+        el.appendChild(tip);
+        var hit = node('rect', { x: m.l - 10, y: 0, width: iw + 20, height: h, fill: 'transparent' }, svg);
+        hit.addEventListener('mousemove', function (e) {
+            var rect = svg.getBoundingClientRect();
+            var px = (e.clientX - rect.left) * (w / rect.width);
+            var i = Math.max(0, Math.min(n - 1, Math.round(n === 1 ? 0 : (px - m.l) / iw * (n - 1))));
+            var d = data[i];
+            cross.setAttribute('x1', x(i)); cross.setAttribute('x2', x(i)); cross.setAttribute('visibility', 'visible');
+            series.forEach(function (s, k) {
+                dots[k].setAttribute('cx', x(i)); dots[k].setAttribute('cy', y(d[s[0]])); dots[k].setAttribute('visibility', 'visible');
+            });
+            tip.innerHTML = '<strong>' + d.label + '</strong>' + series.map(function (s) {
+                return '<div><i style="background:' + s[1] + '"></i>' + labels[s[0]] + ': <strong>' + fmt(d[s[0]]) + '</strong></div>';
+            }).join('');
+            tip.hidden = false;
+            tip.style.left = Math.max(70, Math.min(rect.width - 70, x(i) * rect.width / w)) + 'px';
+            tip.style.top = (Math.min.apply(null, series.map(function (s) { return y(d[s[0]]); })) * rect.height / h - 10) + 'px';
+        });
+        hit.addEventListener('mouseleave', function () {
+            tip.hidden = true;
+            cross.setAttribute('visibility', 'hidden');
+            dots.forEach(function (dot) { dot.setAttribute('visibility', 'hidden'); });
+        });
+    }
+
+    var current = 'visits';
+    document.querySelectorAll('#fb-metric [data-metric]').forEach(function (b) {
+        b.addEventListener('click', function () {
+            document.querySelectorAll('#fb-metric .btn').forEach(function (x) { x.classList.remove('active'); });
+            b.classList.add('active');
+            current = b.getAttribute('data-metric');
+            draw(current);
+        });
+    });
+    var timer;
+    window.addEventListener('resize', function () { clearTimeout(timer); timer = setTimeout(function () { draw(current); }, 150); });
+    draw(current);
+})();
+{% endjs %}
+{% endif %}
+
+{% js %}
+(function () {
+    var form = document.getElementById('fb-filters');
+    var period = document.getElementById('fb-period');
+    function sync() { form.setAttribute('data-period', period.value); }
+    sync();
+    period.addEventListener('change', function () { sync(); if (period.value !== 'custom') { form.submit(); } });
+    form.querySelectorAll('select:not(#fb-period)').forEach(function (s) { s.addEventListener('change', function () { form.submit(); }); });
+})();
+{% endjs %}

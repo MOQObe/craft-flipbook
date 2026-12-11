@@ -59,8 +59,23 @@ Een link blijft wel deelbaar: wie hem krijgt, kan het flipbook openen.
 | `flipbook_page` | andere pagina | + `page` |
 | `flipbook_interaction` | zoeken, zoomen, overzicht, volledig scherm, download | + `interaction_type` |
 | `flipbook_download` | klik op downloaden | + `file_name` |
+| `flipbook_search` | zoekterm in het document | + `search_term` |
 
 In GTM: maak een trigger "Aangepaste gebeurtenis" met naam `flipbook_download` (of regex `flipbook_.*`) en een GA4-event-tag die de parameters doorgeeft. Het element stuurt ook een DOM-event `flipbook:track` uit, voor eigen scripts.
+
+## Analytics-pagina
+
+Onder **Flipbooks → Analytics** staat een rapport per periode (maand, jaar, laatste 30 dagen of zelf gekozen) voor alle flipbooks of één:
+
+- weergaven, unieke bezoekers, downloads, downloadratio, gemiddelde leestijd, pagina's per bezoek, interacties en landen, telkens met het verschil tegenover de vorige periode;
+- verloop per dag (tot 62 dagen) of per maand;
+- landen (uit een lokale database op de dienst, het IP-adres wordt niet bewaard), toestellen en browsers;
+- verwijzers (waar bezoekers vandaan kwamen) en de pagina's van de site waarop het flipbook bekeken werd;
+- bereik per pagina (waar lezers afhaken) en zoektermen, voor één flipbook;
+- wanneer er gelezen wordt (weekdag × uur);
+- tabel per flipbook en een CSV-export.
+
+Leestijd telt alleen als het flipbook zichtbaar is en de bezoeker de laatste 2 minuten actief was. Een bezoek is één keer laden van de pagina (geen cookie).
 
 ## Gebruik in templates
 
@@ -94,5 +109,6 @@ Na het bewaren zet de dienst de PDF om. Het bewerkscherm ververst de status vanz
 
 - **Flipbooks beheren**: flipbooks aanmaken, bewerken en verwijderen.
 - **Huisstijl aanpassen**: de huisstijl en standaardfuncties van het account.
+- **Analytics bekijken**: de Analytics-pagina (ook zichtbaar met Flipbooks beheren).
 
-Een flipbook in de prullenbak blijft op de dienst bestaan; pas bij definitief verwijderen wordt het daar ook verwijderd.
+Verwijder je een flipbook (ook naar de prullenbak), dan verdwijnt het ook van de dienst; terugzetten laadt het opnieuw op.
