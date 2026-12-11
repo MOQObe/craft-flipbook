@@ -33,11 +33,14 @@
 {% block content %}
     {% if not account %}
         <p class="error">{{ 'De flipbookdienst is niet bereikbaar: {error}'|t('flipbook', { error: error }) }}</p>
-        <p><a href="{{ url('settings/plugins/flipbook') }}">{{ 'Controleer de URL en API-sleutel in de instellingen.'|t('flipbook') }}</a></p>
+        <p><a href="{{ url('settings/plugins/flipbook') }}">{{ 'Controleer de API-sleutel in de instellingen.'|t('flipbook') }}</a></p>
     {% else %}
         {{ actionInput('flipbook/style/save') }}
         {{ redirectInput('flipbook/style') }}
 
+        {% set sample = craft.flipbook.flipbooks().remoteStatus('ready').orderBy('dateUpdated desc').one() %}
+        <div class="fb-split{{ sample and sample.manifestUrl ? ' has-preview' }}">
+        <div class="fb-form">
         <p class="light">{{ 'Deze stijl en functies gelden voor alle flipbooks van dit account ({name}), ook de bestaande. Per flipbook kan je er nog van afwijken.'|t('flipbook', { name: account.name }) }}</p>
 
         <h2>{{ 'Kleuren'|t('flipbook') }}</h2>
@@ -102,5 +105,16 @@
         {{ m.boolSelect('Zoom'|t('flipbook'), 'zoom', s.zoom ?? null, ds.zoom ?? true) }}
         {{ m.boolSelect('Volledig scherm'|t('flipbook'), 'fullscreen', s.fullscreen ?? null, ds.fullscreen ?? true) }}
         {{ m.boolSelect('Downloadknop voor de PDF'|t('flipbook'), 'download', s.download ?? null, ds.download ?? false) }}
+        </div>
+        {% if sample and sample.manifestUrl %}
+            <div class="fb-preview-col">
+                {% include 'flipbook/_preview' with {
+                    manifestUrl: sample.manifestUrl,
+                    baseSettings: account.defaults.settings ?? {},
+                    baseBranding: (account.defaults.branding ?? {})|merge(account.branding.font_url ?? false ? { font_url: account.branding.font_url, font_family: account.branding.font_family ?? null } : {}),
+                } only %}
+            </div>
+        {% endif %}
+        </div>
     {% endif %}
 {% endblock %}

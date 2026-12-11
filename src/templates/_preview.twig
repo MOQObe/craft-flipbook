@@ -1,0 +1,81 @@
+{#
+  Live preview next to the settings. Expects:
+    manifestUrl   manifest of a ready flipbook
+    baseSettings  settings that apply when a field is left empty
+    baseBranding  branding that applies when a field is left empty
+#}
+{% do view.registerJsFile(craft.flipbook.viewerScriptUrl(), { defer: true }) %}
+<div class="fb-sticky">
+    <h2>{{ 'Voorbeeld'|t('flipbook') }}</h2>
+    <moqo-flipbook id="fb-preview" data-src="{{ manifestUrl }}"></moqo-flipbook>
+    <p class="light smalltext" style="margin-top: 8px;">{{ 'Past zich meteen aan bij elke wijziging. Bewaar om het op de site door te voeren.'|t('flipbook') }}</p>
+</div>
+{% css %}
+    .fb-split { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 32px; align-items: start; }
+    @media (min-width: 1280px) { .fb-split.has-preview { grid-template-columns: minmax(300px, 1fr) minmax(0, 1.25fr); } }
+    .fb-sticky { position: sticky; top: 72px; }
+    .fb-sticky h2 { margin-top: 0; }
+    #fb-preview { display: block; border-radius: 6px; overflow: hidden; }
+{% endcss %}
+{% js %}
+(function () {
+    var el = document.getElementById('fb-preview');
+    if (!el) { return; }
+    var baseSettings = {{ (baseSettings ?? {})|json_encode|raw }};
+    var baseBranding = {{ (baseBranding ?? {})|json_encode|raw }};
+    var manifest = null, timer = null;
+
+    function val(id) { var f = document.getElementById(id); return f ? String(f.value || '').trim() : ''; }
+    function color(id) { var v = val(id).replace(/^#/, ''); return /^([0-9a-f]{3}|[0-9a-f]{6})$/i.test(v) ? '#' + v : null; }
+    function assign(target) {
+        for (var i = 1; i < arguments.length; i++) {
+            var src = arguments[i] || {};
+            for (var k in src) { if (Object.prototype.hasOwnProperty.call(src, k) && src[k] !== null && src[k] !== undefined) { target[k] = src[k]; } }
+        }
+        return target;
+    }
+
+    function build() {
+        var s = assign({}, manifest.settings, baseSettings);
+        var b = assign({}, manifest.branding, baseBranding);
+        var nav = val('features-navigation');
+        if (nav) { s.navigation = nav; }
+        ['search', 'zoom', 'fullscreen', 'download'].forEach(function (k) {
+            var v = val('features-' + k);
+            if (v !== '') { s[k] = v === '1'; }
+        });
+        ['background', 'toolbar', 'text', 'accent'].forEach(function (k) {
+            var c = color('branding-' + k);
+            if (c) { b[k] = c; }
+        });
+        ['line_width', 'icon_stroke', 'radius'].forEach(function (k) {
+            var v = parseFloat(val('branding-' + k));
+            if (!isNaN(v)) { b[k] = v; }
+        });
+        var family = val('branding-font_family');
+        if (family) { b.font_family = family; }
+        var removeFont = document.querySelector('input[type=checkbox][name=removeFont]');
+        if (removeFont && removeFont.checked) { b.font_url = null; delete b.font_url; }
+        if (b.background) { s.background = b.background; }
+        if (s.download && !manifest.download) { s.download = false; }
+        return assign({}, manifest, { settings: s, branding: b });
+    }
+
+    function update() {
+        if (!manifest || typeof el.setManifest !== 'function') { return; }
+        el.setManifest(build(), el.currentPage || 1);
+    }
+    function schedule() { clearTimeout(timer); timer = setTimeout(update, 250); }
+
+    fetch(el.getAttribute('data-src'), { cache: 'no-store', headers: { Accept: 'application/json' } })
+        .then(function (r) { if (!r.ok) { throw new Error(r.status); } return r.json(); })
+        .then(function (m) { manifest = m; return customElements.whenDefined('moqo-flipbook'); })
+        .then(update)
+        .catch(function () { el.innerHTML = '<p class="light">{{ 'Het voorbeeld kon niet geladen worden.'|t('flipbook')|e('js') }}</p>'; });
+
+    // jQuery also catches the change events Craft's colour picker triggers.
+    var form = el.closest('form') || document;
+    if (window.jQuery) { jQuery(form).on('input change', 'input, select, textarea', schedule); }
+    else { form.addEventListener('input', schedule); form.addEventListener('change', schedule); }
+})();
+{% endjs %}

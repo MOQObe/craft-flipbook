@@ -40,6 +40,9 @@
     {{ redirectInput('flipbook') }}
     {% if flipbook.id %}{{ hiddenInput('flipbookId', flipbook.id) }}{% endif %}
 
+    <div class="fb-split{{ flipbook.isReady and flipbook.manifestUrl ? ' has-preview' }}">
+    <div class="fb-form">
+
     {{ forms.textField({
         label: 'Title'|t('app'),
         id: 'title',
@@ -114,11 +117,17 @@
         {{ forms.textField({ label: 'Afronding (0-24 px)'|t('flipbook'), type: 'number', min: 0, max: 24, size: 6, id: 'branding-radius', name: 'branding[radius]', value: flipbook.branding.radius ?? '', placeholder: accountBranding.radius ?? '' }) }}
     </div>
 
-    {% if flipbook.isReady %}
-        <hr>
-        <h2>{{ 'Voorbeeld'|t('flipbook') }}</h2>
-        {{ flipbook.render({ mode: 'iframe' }) }}
+    </div>
+    {% if flipbook.isReady and flipbook.manifestUrl %}
+        <div class="fb-preview-col">
+            {% include 'flipbook/_preview' with {
+                manifestUrl: flipbook.manifestUrl,
+                baseSettings: accountSettings,
+                baseBranding: accountBranding,
+            } only %}
+        </div>
     {% endif %}
+    </div>
 {% endblock %}
 
 {% block details %}
@@ -155,12 +164,6 @@
                 <div class="data">
                     <h5 class="heading">{{ 'Op de site'|t('flipbook') }}</h5>
                     <div class="value"><a href="{{ flipbook.url }}" target="_blank" rel="noopener">{{ 'Bekijken'|t('flipbook') }}</a></div>
-                </div>
-            {% endif %}
-            {% if flipbook.viewUrl %}
-                <div class="data">
-                    <h5 class="heading">{{ 'Op de dienst'|t('flipbook') }}</h5>
-                    <div class="value"><a href="{{ flipbook.viewUrl }}" target="_blank" rel="noopener">{{ 'Openen'|t('flipbook') }}</a></div>
                 </div>
             {% endif %}
             {% if flipbook.error %}

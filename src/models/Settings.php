@@ -7,7 +7,7 @@ use craft\base\Model;
 
 class Settings extends Model
 {
-    /** @var string Base URL of the central service. */
+    /** @var string Base URL of the central service. Not editable in the CP; override with FLIPBOOK_API_URL in .env. */
     public $apiUrl = 'https://flipbook.moqo.be';
 
     /** @var string API key of this site/account. Use an environment variable, e.g. $FLIPBOOK_API_KEY. */
@@ -27,7 +27,16 @@ class Settings extends Model
 
     public function getApiUrl(): string
     {
-        return rtrim((string) Craft::parseEnv($this->apiUrl), '/');
+        // Not shown in the control panel on purpose: clients may not see where the service runs.
+        $url = getenv('FLIPBOOK_API_URL') ?: ($_ENV['FLIPBOOK_API_URL'] ?? ($_SERVER['FLIPBOOK_API_URL'] ?? ''));
+        if (! $url && $this->apiUrl) {
+            $url = (string) Craft::parseEnv($this->apiUrl);
+        }
+        if (! $url || strpos($url, '$') === 0) {
+            $url = 'https://flipbook.moqo.be';
+        }
+
+        return rtrim($url, '/');
     }
 
     public function getApiKey(): string
@@ -43,7 +52,7 @@ class Settings extends Model
     public function rules()
     {
         return [
-            [['apiUrl', 'apiKey', 'uriFormat'], 'required'],
+            [['apiKey', 'uriFormat'], 'required'],
             [['defaultMode'], 'in', 'range' => ['inline', 'iframe']],
         ];
     }
