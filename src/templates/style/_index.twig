@@ -103,6 +103,7 @@
         {{ m.boolSelect('Zoekfunctie'|t('flipbook'), 'search', s.search ?? null, ds.search ?? true) }}
         {{ m.boolSelect('Zoom'|t('flipbook'), 'zoom', s.zoom ?? null, ds.zoom ?? true) }}
         {{ m.boolSelect('Volledig scherm'|t('flipbook'), 'fullscreen', s.fullscreen ?? null, ds.fullscreen ?? true) }}
+        {{ m.boolSelect('Links uit de PDF klikbaar'|t('flipbook'), 'links', s.links ?? null, ds.links ?? true) }}
         {{ m.boolSelect('Downloadknop voor de PDF'|t('flipbook'), 'download', s.download ?? null, ds.download ?? false) }}
         </div>
         {% if sample and sample.manifestUrl %}

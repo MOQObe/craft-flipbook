@@ -1,0 +1,439 @@
+{% extends '_layouts/cp' %}
+
+{% set selectedSubnavItem = 'flipbooks' %}
+{% set crumbs = [
+    { label: 'Flipbooks'|t('flipbook'), url: url('flipbook') },
+    { label: flipbook.title, url: flipbook.cpEditUrl },
+] %}
+
+{% block actionButton %}
+    <button type="button" class="btn submit" id="fbz-save" disabled>{{ 'Save'|t('app') }}</button>
+{% endblock %}
+
+{% block content %}
+    {% if not flipbook.isReady or not flipbook.manifestUrl %}
+        <p class="light">{{ 'Het flipbook wordt nog klaargemaakt. Zones tekenen kan zodra het klaar is.'|t('flipbook') }}</p>
+    {% else %}
+        <div class="fbz" id="fbz"
+             data-manifest="{{ flipbook.manifestUrl }}"
+             data-flipbook="{{ flipbook.id }}"
+             data-pages="{{ flipbook.pageCount }}">
+            <nav class="fbz-pages" aria-label="{{ "Pagina's"|t('flipbook') }}"></nav>
+
+            <div class="fbz-main">
+                <div class="fbz-toolbar">
+                    <button type="button" class="btn small" data-nav="-1" aria-label="{{ 'Vorige pagina'|t('flipbook') }}">‹</button>
+                    <span class="fbz-pagelabel" aria-live="polite"></span>
+                    <button type="button" class="btn small" data-nav="1" aria-label="{{ 'Volgende pagina'|t('flipbook') }}">›</button>
+                    <label class="fbz-check"><input type="checkbox" id="fbz-showlinks" checked> {{ 'Links uit de PDF tonen'|t('flipbook') }}</label>
+                    <span class="light fbz-hint">{{ 'Sleep op de pagina om een zone te tekenen. Klik een zone om ze te verplaatsen of te vergroten.'|t('flipbook') }}</span>
+                </div>
+                <div class="fbz-stage">
+                    <div class="fbz-canvas">
+                        <img alt="" draggable="false">
+                        <div class="fbz-layer" tabindex="0" aria-label="{{ 'Pagina om zones op te tekenen'|t('flipbook') }}"></div>
+                    </div>
+                </div>
+            </div>
+
+            <aside class="fbz-props">
+                <div class="fbz-empty">
+                    <h2>{{ 'Zones op deze pagina'|t('flipbook') }}</h2>
+                    <ul class="fbz-list"></ul>
+                    <p class="light">{{ 'Teken een zone op de pagina: een link naar een website, e-mail of telefoonnummer, een sprong naar een andere pagina, of een video (YouTube, Vimeo of MP4).'|t('flipbook') }}</p>
+                </div>
+                <div class="fbz-form" hidden>
+                    <h2>{{ 'Zone'|t('flipbook') }}</h2>
+                    <div class="field">
+                        <div class="heading"><label>{{ 'Soort'|t('flipbook') }}</label></div>
+                        <div class="btngroup fbz-types" role="radiogroup">
+                            <button type="button" class="btn" data-type="link" role="radio">{{ 'Link'|t('flipbook') }}</button>
+                            <button type="button" class="btn" data-type="page" role="radio">{{ 'Naar pagina'|t('flipbook') }}</button>
+                            <button type="button" class="btn" data-type="video" role="radio">{{ 'Video'|t('flipbook') }}</button>
+                        </div>
+                    </div>
+                    <div class="field" data-for="link">
+                        <div class="heading"><label for="fbz-url">{{ 'Link'|t('flipbook') }}</label></div>
+                        <div class="instructions"><p>{{ 'Website, e-mailadres of telefoonnummer.'|t('flipbook') }}</p></div>
+                        <input type="text" class="text fullwidth" id="fbz-url" data-prop="url" placeholder="https://">
+                        <label class="fbz-check"><input type="checkbox" data-prop="new_tab"> {{ 'Openen in een nieuw tabblad'|t('flipbook') }}</label>
+                    </div>
+                    <div class="field" data-for="page">
+                        <div class="heading"><label for="fbz-target">{{ 'Naar pagina'|t('flipbook') }}</label></div>
+                        <input type="number" class="text" id="fbz-target" data-prop="target" min="1" max="{{ flipbook.pageCount }}" style="width: 100px;">
+                    </div>
+                    <div class="field" data-for="video">
+                        <div class="heading"><label for="fbz-video">{{ 'Video-URL'|t('flipbook') }}</label></div>
+                        <div class="instructions"><p>{{ 'YouTube, Vimeo of een link naar een MP4-bestand.'|t('flipbook') }}</p></div>
+                        <input type="text" class="text fullwidth" id="fbz-video" data-prop="video" placeholder="https://www.youtube.com/watch?v=…">
+                        <div class="heading" style="margin-top: 12px;"><label>{{ 'Afspelen'|t('flipbook') }}</label></div>
+                        <div class="btngroup fbz-display" role="radiogroup">
+                            <button type="button" class="btn" data-display="inline" role="radio">{{ 'Op de pagina'|t('flipbook') }}</button>
+                            <button type="button" class="btn" data-display="modal" role="radio">{{ 'In een pop-up'|t('flipbook') }}</button>
+                        </div>
+                    </div>
+                    <div class="field">
+                        <div class="heading"><label for="fbz-label">{{ 'Omschrijving'|t('flipbook') }}</label></div>
+                        <div class="instructions"><p>{{ 'Voor schermlezers en als tooltip, bv. "Bekijk de film".'|t('flipbook') }}</p></div>
+                        <input type="text" class="text fullwidth" id="fbz-label" data-prop="label">
+                    </div>
+                    <div class="fbz-form-actions">
+                        <button type="button" class="btn" data-act="deselect">{{ 'Klaar'|t('flipbook') }}</button>
+                        <button type="button" class="btn" data-act="duplicate">{{ 'Dupliceren'|t('flipbook') }}</button>
+                        <button type="button" class="btn fbz-delete" data-act="delete">{{ 'Verwijderen'|t('flipbook') }}</button>
+                    </div>
+                </div>
+            </aside>
+        </div>
+    {% endif %}
+{% endblock %}
+
+{% css %}
+    .fbz { display: grid; grid-template-columns: 110px minmax(0, 1fr) 300px; gap: 20px; align-items: start; }
+    .fbz-pages { display: flex; flex-direction: column; gap: 8px; max-height: calc(100vh - 220px); overflow-y: auto; padding: 2px; position: sticky; top: 72px; }
+    .fbz-pages button { position: relative; display: block; width: 100%; padding: 0; border: 2px solid transparent; border-radius: 4px; background: #fff; cursor: pointer; }
+    .fbz-pages button.is-on { border-color: var(--link-color, #2563eb); }
+    .fbz-pages img { display: block; width: 100%; border-radius: 2px; }
+    .fbz-pages .fbz-num { position: absolute; left: 4px; bottom: 4px; font-size: 11px; background: rgba(0,0,0,.6); color: #fff; padding: 0 5px; border-radius: 3px; }
+    .fbz-pages .fbz-badge { position: absolute; right: 4px; top: 4px; min-width: 18px; height: 18px; line-height: 18px; font-size: 11px; text-align: center; background: #2563eb; color: #fff; border-radius: 9px; padding: 0 4px; }
+    .fbz-toolbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+    .fbz-pagelabel { min-width: 90px; text-align: center; font-weight: 600; }
+    .fbz-hint { font-size: 12px; flex: 1 1 260px; }
+    .fbz-check { display: inline-flex; align-items: center; gap: 6px; margin-top: 6px; cursor: pointer; }
+    .fbz-stage { background: #3a3f45; border-radius: 6px; padding: 20px; display: flex; justify-content: center; }
+    .fbz-canvas { position: relative; display: inline-block; box-shadow: 0 2px 12px rgba(0,0,0,.35); background: #fff; line-height: 0; }
+    .fbz-canvas img { display: block; max-width: 100%; max-height: calc(100vh - 260px); user-select: none; -webkit-user-select: none; }
+    .fbz-layer { position: absolute; inset: 0; cursor: crosshair; outline: none; }
+    .fbz-zone { position: absolute; box-sizing: border-box; border: 2px solid #2563eb; background: rgba(37,99,235,.18); cursor: move; border-radius: 2px; }
+    .fbz-zone[data-type="page"] { border-color: #0b8a4a; background: rgba(11,138,74,.18); }
+    .fbz-zone[data-type="video"] { border-color: #c2410c; background: rgba(194,65,12,.18); }
+    .fbz-zone.is-on { box-shadow: 0 0 0 2px #fff, 0 0 0 4px rgba(0,0,0,.45); z-index: 2; }
+    .fbz-zone span { position: absolute; left: 0; top: 0; transform: translateY(-100%); background: inherit; font-size: 11px; line-height: 16px; padding: 0 5px; color: #fff; white-space: nowrap; max-width: 220px; overflow: hidden; text-overflow: ellipsis; border-radius: 2px 2px 0 0; pointer-events: none; background-color: #2563eb; }
+    .fbz-zone[data-type="page"] span { background-color: #0b8a4a; }
+    .fbz-zone[data-type="video"] span { background-color: #c2410c; }
+    .fbz-zone i { position: absolute; width: 10px; height: 10px; background: #fff; border: 2px solid #1f2937; border-radius: 2px; display: none; }
+    .fbz-zone.is-on i { display: block; }
+    .fbz-zone i[data-h="nw"] { left: -6px; top: -6px; cursor: nwse-resize; }
+    .fbz-zone i[data-h="ne"] { right: -6px; top: -6px; cursor: nesw-resize; }
+    .fbz-zone i[data-h="sw"] { left: -6px; bottom: -6px; cursor: nesw-resize; }
+    .fbz-zone i[data-h="se"] { right: -6px; bottom: -6px; cursor: nwse-resize; }
+    .fbz-pdf { position: absolute; box-sizing: border-box; border: 1px dashed rgba(17,24,39,.55); background: rgba(250,204,21,.18); pointer-events: none; }
+    .fbz-draft { position: absolute; border: 2px dashed #2563eb; background: rgba(37,99,235,.1); pointer-events: none; }
+    .fbz-props { position: sticky; top: 72px; }
+    .fbz-props h2 { margin-top: 0; }
+    .fbz-list { margin: 0 0 12px; padding: 0; list-style: none; }
+    .fbz-list li button { display: block; width: 100%; text-align: left; background: none; border: 0; padding: 6px 8px; border-radius: 4px; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .fbz-list li button:hover { background: var(--gray-050, #f3f7fc); }
+    .fbz-types .btn.active, .fbz-display .btn.active { background: #33404d; color: #fff; }
+    .fbz-form-actions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 16px; }
+    .fbz-delete { color: #cf1124 !important; margin-left: auto; }
+    @media (max-width: 1100px) { .fbz { grid-template-columns: 80px minmax(0, 1fr); } .fbz-props { grid-column: 1 / -1; position: static; } }
+{% endcss %}
+
+{% if flipbook.isReady and flipbook.manifestUrl %}
+{% js %}
+(function () {
+    var root = document.getElementById('fbz');
+    var T = {
+        page: {{ 'Pagina'|t('flipbook')|json_encode|raw }},
+        of: {{ 'van'|t('flipbook')|json_encode|raw }},
+        link: {{ 'Link'|t('flipbook')|json_encode|raw }},
+        goto: {{ 'Naar pagina'|t('flipbook')|json_encode|raw }},
+        video: {{ 'Video'|t('flipbook')|json_encode|raw }},
+        none: {{ 'Nog geen zones op deze pagina.'|t('flipbook')|json_encode|raw }},
+        unsaved: {{ 'Er zijn niet-bewaarde wijzigingen.'|t('flipbook')|json_encode|raw }},
+        saved: {{ 'Zones bewaard.'|t('flipbook')|json_encode|raw }}
+    };
+    var zones = {{ flipbook.hotspots|default([])|json_encode|raw }};
+    var pageCount = parseInt(root.getAttribute('data-pages'), 10) || 1;
+    var manifest = null, page = 1, selected = null, dirty = false, uid = 0;
+    var img = root.querySelector('.fbz-canvas img');
+    var layer = root.querySelector('.fbz-layer');
+    var saveBtn = document.getElementById('fbz-save');
+    var form = root.querySelector('.fbz-form');
+    var empty = root.querySelector('.fbz-empty');
+
+    zones.forEach(function (z) { z._k = 'k' + (++uid); });
+
+    function setDirty(v) { dirty = v; saveBtn.disabled = !v; }
+    function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+    function pct(n) { return (n * 100).toFixed(3) + '%'; }
+    function onPage() { return zones.filter(function (z) { return z.page === page; }); }
+    function title(z) {
+        if (z.label) { return z.label; }
+        if (z.type === 'page') { return T.goto + ' ' + (z.target || '?'); }
+        if (z.type === 'video') { return T.video + (z.video ? ': ' + z.video.replace(/^https?:\/\/(www\.)?/, '') : ''); }
+        return z.url ? z.url.replace(/^https?:\/\/(www\.)?/, '').replace(/^mailto:/, '') : T.link;
+    }
+
+    function renderPages() {
+        var nav = root.querySelector('.fbz-pages');
+        nav.innerHTML = '';
+        for (var i = 1; i <= pageCount; i++) {
+            var b = document.createElement('button');
+            b.type = 'button';
+            b.setAttribute('data-page', i);
+            b.className = i === page ? 'is-on' : '';
+            var n = zones.filter(function (z) { return z.page === i; }).length;
+            var thumb = manifest && manifest.pages[i - 1] ? manifest.pages[i - 1].thumb : '';
+            b.innerHTML = '<img alt="" loading="lazy" src="' + thumb + '"><span class="fbz-num">' + i + '</span>' + (n ? '<span class="fbz-badge">' + n + '</span>' : '');
+            b.setAttribute('aria-label', T.page + ' ' + i);
+            nav.appendChild(b);
+        }
+    }
+
+    function renderZones() {
+        layer.innerHTML = '';
+        if (document.getElementById('fbz-showlinks').checked && manifest && manifest.links) {
+            manifest.links.forEach(function (l) {
+                if (l.page !== page) { return; }
+                var d = document.createElement('div');
+                d.className = 'fbz-pdf';
+                d.style.cssText = 'left:' + pct(l.x) + ';top:' + pct(l.y) + ';width:' + pct(l.w) + ';height:' + pct(l.h);
+                d.title = l.url || (T.goto + ' ' + l.target);
+                layer.appendChild(d);
+            });
+        }
+        onPage().forEach(function (z) {
+            var d = document.createElement('div');
+            d.className = 'fbz-zone' + (z === selected ? ' is-on' : '');
+            d.setAttribute('data-k', z._k);
+            d.setAttribute('data-type', z.type);
+            d.style.cssText = 'left:' + pct(z.x) + ';top:' + pct(z.y) + ';width:' + pct(z.w) + ';height:' + pct(z.h);
+            d.innerHTML = '<span></span><i data-h="nw"></i><i data-h="ne"></i><i data-h="sw"></i><i data-h="se"></i>';
+            d.querySelector('span').textContent = title(z);
+            layer.appendChild(d);
+        });
+        var list = root.querySelector('.fbz-list');
+        list.innerHTML = '';
+        var items = onPage();
+        if (!items.length) { list.innerHTML = '<li class="light">' + T.none + '</li>'; }
+        items.forEach(function (z) {
+            var li = document.createElement('li');
+            var b = document.createElement('button');
+            b.type = 'button';
+            b.setAttribute('data-select', z._k);
+            b.textContent = (z.type === 'link' ? '🔗 ' : z.type === 'page' ? '↪ ' : '▶ ') + title(z);
+            li.appendChild(b);
+            list.appendChild(li);
+        });
+    }
+
+    function renderForm() {
+        form.hidden = !selected;
+        empty.hidden = !!selected;
+        if (!selected) { return; }
+        form.querySelectorAll('.fbz-types .btn').forEach(function (b) {
+            var on = b.getAttribute('data-type') === selected.type;
+            b.classList.toggle('active', on); b.setAttribute('aria-checked', on);
+        });
+        form.querySelectorAll('.fbz-display .btn').forEach(function (b) {
+            var on = b.getAttribute('data-display') === (selected.display || 'inline');
+            b.classList.toggle('active', on); b.setAttribute('aria-checked', on);
+        });
+        form.querySelectorAll('[data-for]').forEach(function (f) { f.hidden = f.getAttribute('data-for') !== selected.type; });
+        form.querySelectorAll('[data-prop]').forEach(function (input) {
+            var key = input.getAttribute('data-prop');
+            if (input.type === 'checkbox') { input.checked = key === 'new_tab' ? selected.new_tab !== false : !!selected[key]; }
+            else { input.value = selected[key] == null ? '' : selected[key]; }
+        });
+    }
+
+    function render() {
+        root.querySelector('.fbz-pagelabel').textContent = T.page + ' ' + page + ' ' + T.of + ' ' + pageCount;
+        if (manifest) { img.src = manifest.pages[page - 1].src; }
+        renderPages(); renderZones(); renderForm();
+    }
+
+    function go(p) {
+        p = clamp(p, 1, pageCount);
+        if (p === page) { return; }
+        page = p; selected = null; render();
+    }
+
+    function select(z) { selected = z; renderZones(); renderForm(); }
+
+    // Mouse: draw, move, resize.
+    var drag = null;
+    function point(e) {
+        var r = layer.getBoundingClientRect();
+        return { x: clamp((e.clientX - r.left) / r.width, 0, 1), y: clamp((e.clientY - r.top) / r.height, 0, 1) };
+    }
+    layer.addEventListener('mousedown', function (e) {
+        if (e.button !== 0) { return; }
+        e.preventDefault();
+        layer.focus();
+        var p = point(e);
+        var el = e.target.closest('.fbz-zone');
+        if (el) {
+            var z = zones.filter(function (q) { return q._k === el.getAttribute('data-k'); })[0];
+            select(z);
+            drag = { mode: e.target.getAttribute('data-h') || 'move', z: z, start: p, orig: { x: z.x, y: z.y, w: z.w, h: z.h } };
+        } else {
+            var draft = document.createElement('div');
+            draft.className = 'fbz-draft';
+            layer.appendChild(draft);
+            drag = { mode: 'draw', start: p, draft: draft };
+            if (selected) { select(null); layer.appendChild(draft); }
+        }
+    });
+    window.addEventListener('mousemove', function (e) {
+        if (!drag) { return; }
+        var p = point(e), s = drag.start;
+        if (drag.mode === 'draw') {
+            var x = Math.min(s.x, p.x), y = Math.min(s.y, p.y);
+            drag.rect = { x: x, y: y, w: Math.abs(p.x - s.x), h: Math.abs(p.y - s.y) };
+            drag.draft.style.cssText = 'left:' + pct(x) + ';top:' + pct(y) + ';width:' + pct(drag.rect.w) + ';height:' + pct(drag.rect.h);
+            return;
+        }
+        var o = drag.orig, z = drag.z, dx = p.x - s.x, dy = p.y - s.y;
+        if (drag.mode === 'move') {
+            z.x = clamp(o.x + dx, 0, 1 - o.w); z.y = clamp(o.y + dy, 0, 1 - o.h);
+        } else {
+            var left = o.x, top = o.y, right = o.x + o.w, bottom = o.y + o.h;
+            if (drag.mode.indexOf('w') > -1) { left = clamp(o.x + dx, 0, right - 0.01); }
+            if (drag.mode.indexOf('e') > -1) { right = clamp(right + dx, left + 0.01, 1); }
+            if (drag.mode.indexOf('n') > -1) { top = clamp(o.y + dy, 0, bottom - 0.01); }
+            if (drag.mode.indexOf('s') > -1) { bottom = clamp(bottom + dy, top + 0.01, 1); }
+            z.x = left; z.y = top; z.w = right - left; z.h = bottom - top;
+        }
+        drag.moved = true;
+        var el = layer.querySelector('[data-k="' + z._k + '"]');
+        if (el) { el.style.cssText = 'left:' + pct(z.x) + ';top:' + pct(z.y) + ';width:' + pct(z.w) + ';height:' + pct(z.h); }
+    });
+    window.addEventListener('mouseup', function () {
+        if (!drag) { return; }
+        var d = drag;
+        drag = null;
+        if (d.mode === 'draw') {
+            d.draft.remove();
+            if (d.rect && d.rect.w > 0.01 && d.rect.h > 0.01) {
+                var last = zones.length ? zones[zones.length - 1] : null;
+                var z = { _k: 'k' + (++uid), page: page, x: d.rect.x, y: d.rect.y, w: d.rect.w, h: d.rect.h, type: last ? last.type : 'link', new_tab: true };
+                if (z.type === 'video') { z.display = 'inline'; }
+                zones.push(z);
+                setDirty(true);
+                renderPages();
+                select(z);
+                var first = form.querySelector('[data-for="' + z.type + '"] input');
+                if (first) { first.focus(); }
+            }
+        } else if (d.moved) {
+            setDirty(true);
+            renderZones();
+        }
+    });
+
+    // Keyboard on the page: delete and nudge the selected zone.
+    layer.addEventListener('keydown', function (e) {
+        if (!selected) { return; }
+        var step = e.shiftKey ? 0.01 : 0.002;
+        var moves = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] };
+        if (e.key === 'Delete' || e.key === 'Backspace') {
+            e.preventDefault(); remove(selected);
+        } else if (moves[e.key]) {
+            e.preventDefault();
+            selected.x = clamp(selected.x + moves[e.key][0], 0, 1 - selected.w);
+            selected.y = clamp(selected.y + moves[e.key][1], 0, 1 - selected.h);
+            setDirty(true); renderZones();
+        } else if (e.key === 'Escape') {
+            select(null);
+        }
+    });
+
+    function remove(z) {
+        zones = zones.filter(function (q) { return q !== z; });
+        selected = null; setDirty(true); render();
+    }
+
+    root.addEventListener('click', function (e) {
+        var t = e.target.closest('[data-page],[data-nav],[data-select],[data-type],[data-display],[data-act]');
+        if (!t || t.closest('.fbz-layer')) { return; }
+        if (t.hasAttribute('data-page') && t.closest('.fbz-pages')) { go(parseInt(t.getAttribute('data-page'), 10)); }
+        else if (t.hasAttribute('data-nav')) { go(page + parseInt(t.getAttribute('data-nav'), 10)); }
+        else if (t.hasAttribute('data-select')) { select(zones.filter(function (q) { return q._k === t.getAttribute('data-select'); })[0]); }
+        else if (t.hasAttribute('data-type') && selected) {
+            selected.type = t.getAttribute('data-type');
+            if (selected.type === 'video' && !selected.display) { selected.display = 'inline'; }
+            setDirty(true); renderZones(); renderForm();
+        } else if (t.hasAttribute('data-display') && selected) {
+            selected.display = t.getAttribute('data-display'); setDirty(true); renderForm();
+        } else if (t.getAttribute('data-act') === 'delete' && selected) { remove(selected); }
+        else if (t.getAttribute('data-act') === 'deselect') { select(null); }
+        else if (t.getAttribute('data-act') === 'duplicate' && selected) {
+            var c = JSON.parse(JSON.stringify(selected));
+            delete c.id; c._k = 'k' + (++uid);
+            c.x = clamp(c.x + 0.02, 0, 1 - c.w); c.y = clamp(c.y + 0.02, 0, 1 - c.h);
+            zones.push(c); setDirty(true); renderPages(); select(c);
+        }
+    });
+
+    form.addEventListener('input', function (e) {
+        var key = e.target.getAttribute('data-prop');
+        if (!key || !selected) { return; }
+        if (e.target.type === 'checkbox') { selected[key] = e.target.checked; }
+        else if (key === 'target') { selected[key] = parseInt(e.target.value, 10) || null; }
+        else { selected[key] = e.target.value; }
+        setDirty(true);
+        var el = layer.querySelector('[data-k="' + selected._k + '"] span');
+        if (el) { el.textContent = title(selected); }
+        var item = root.querySelector('[data-select="' + selected._k + '"]');
+        if (item) { item.textContent = (selected.type === 'link' ? '🔗 ' : selected.type === 'page' ? '↪ ' : '▶ ') + title(selected); }
+    });
+    form.addEventListener('change', function (e) { if (e.target.type === 'checkbox') { form.dispatchEvent(new Event('input')); } });
+    document.getElementById('fbz-showlinks').addEventListener('change', renderZones);
+    document.addEventListener('keydown', function (e) {
+        if (e.target.closest && e.target.closest('input, textarea, select')) { return; }
+        if (e.key === 'PageDown' || (e.key === 'ArrowRight' && !selected)) { go(page + 1); }
+        else if (e.key === 'PageUp' || (e.key === 'ArrowLeft' && !selected)) { go(page - 1); }
+    });
+
+    saveBtn.addEventListener('click', function () {
+        saveBtn.disabled = true;
+        saveBtn.classList.add('loading');
+        var payload = zones.map(function (z) {
+            var o = {};
+            for (var k in z) { if (k !== '_k' && z[k] !== null && z[k] !== '') { o[k] = z[k]; } }
+            return o;
+        });
+        fetch(Craft.getActionUrl('flipbook/zones/save'), {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-Token': Craft.csrfTokenValue, 'X-Requested-With': 'XMLHttpRequest' },
+            body: JSON.stringify({ flipbookId: root.getAttribute('data-flipbook'), zones: payload })
+        }).then(function (r) { return r.json(); }).then(function (r) {
+            saveBtn.classList.remove('loading');
+            if (!r.success) {
+                Craft.cp.displayError(r.message || r.error || 'Error');
+                saveBtn.disabled = false;
+                return;
+            }
+            var keep = selected ? zones.indexOf(selected) : -1;
+            zones = r.zones || [];
+            zones.forEach(function (z) { z._k = 'k' + (++uid); });
+            selected = keep > -1 ? zones[keep] || null : null;
+            setDirty(false);
+            render();
+            Craft.cp.displayNotice(r.message || T.saved);
+        }).catch(function (err) {
+            saveBtn.classList.remove('loading');
+            saveBtn.disabled = false;
+            Craft.cp.displayError(String(err));
+        });
+    });
+    window.addEventListener('beforeunload', function (e) {
+        if (dirty) { e.preventDefault(); e.returnValue = T.unsaved; return T.unsaved; }
+    });
+    document.addEventListener('keydown', function (e) {
+        if ((e.metaKey || e.ctrlKey) && e.key === 's') { e.preventDefault(); if (dirty) { saveBtn.click(); } }
+    }, true);
+
+    fetch(root.getAttribute('data-manifest'), { cache: 'no-cache' }).then(function (r) { return r.json(); }).then(function (m) {
+        manifest = m;
+        pageCount = m.pages.length || pageCount;
+        render();
+    });
+    render();
+})();
+{% endjs %}
+{% endif %}

@@ -26,7 +26,7 @@ class Flipbook extends Element
     public const STATUS_FAILED = 'failed';
 
     /** Feature keys that can be set per flipbook (null = account default). */
-    public const FEATURES = ['navigation', 'search', 'fullscreen', 'zoom', 'download', 'single_page', 'cover', 'start_page'];
+    public const FEATURES = ['navigation', 'search', 'fullscreen', 'zoom', 'download', 'single_page', 'cover', 'start_page', 'links'];
 
     /** Branding keys that can be overridden per flipbook (null = account style). */
     public const BRANDING = ['background', 'toolbar', 'text', 'accent', 'line_width', 'icon_stroke', 'radius', 'font_family'];
@@ -42,6 +42,8 @@ class Flipbook extends Element
     public mixed $branding = [];
     /** @var array view, embed, manifest, cover, cover_thumb, embed_code */
     public mixed $urls = [];
+    /** @var array Interactive zones: page, x, y, w, h (fractions), type link|page|video, url, target, video, display, label. */
+    public mixed $hotspots = [];
     public ?string $error = null;
     public mixed $syncedAt = null;
     public int $views = 0;
@@ -98,7 +100,7 @@ class Flipbook extends Element
     public function init(): void
     {
         parent::init();
-        foreach (['features', 'branding', 'urls'] as $attr) {
+        foreach (['features', 'branding', 'urls', 'hotspots'] as $attr) {
             // JSON columns come back as strings; older rows may be double-encoded.
             while (is_string($this->$attr)) {
                 $this->$attr = Json::decodeIfJson($this->$attr);
@@ -329,6 +331,7 @@ class Flipbook extends Element
                 'features' => $this->features,
                 'branding' => $this->branding,
                 'urls' => $this->urls,
+                'hotspots' => array_values((array) $this->hotspots),
                 'error' => $this->error,
                 'syncedAt' => Db::prepareDateForDb($this->syncedAt),
             ]);

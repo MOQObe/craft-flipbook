@@ -66,7 +66,12 @@ JS;
                 // Send every known key so cleared overrides (null) fall back to the account style on the service.
                 $payload['settings'] = $this->overrides($flipbook->features, Flipbook::FEATURES, true);
                 $payload['branding'] = $this->overrides($flipbook->branding, Flipbook::BRANDING, true);
+                $payload['hotspots'] = array_values((array) $flipbook->hotspots);
                 $data = $api->update($flipbook->remoteId, $payload);
+            }
+            if (! empty($data['id']) && $flipbook->hotspots && empty($data['hotspots'])) {
+                // A new upload (or a restore): send the zones drawn earlier along.
+                $data = $api->update($data['id'], ['hotspots' => array_values((array) $flipbook->hotspots)]);
             }
             $this->apply($flipbook, $data);
             $flipbook->error = null;
