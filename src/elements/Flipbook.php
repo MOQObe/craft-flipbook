@@ -132,6 +132,18 @@ class Flipbook extends Element
         ];
     }
 
+    protected static function defineActions(string $source = null): array
+    {
+        return [
+            \craft\elements\actions\SetStatus::class,
+            [
+                'type' => \craft\elements\actions\Delete::class,
+                'confirmationMessage' => Craft::t('flipbook', 'Weet je zeker dat je de geselecteerde flipbooks wilt verwijderen? Ze verdwijnen ook van de flipbookdienst.'),
+                'successMessage' => Craft::t('flipbook', 'Flipbooks verwijderd.'),
+            ],
+        ];
+    }
+
     protected static function defineTableAttributes(): array
     {
         return [
@@ -291,6 +303,13 @@ class Flipbook extends Element
 
     public function afterSave(bool $isNew)
     {
+        if (! $this->propagating && ! $isNew && $this->remoteId && $this->wasEnabled !== null && $this->wasEnabled !== (bool) $this->enabled) {
+            try {
+                Plugin::getInstance()->api->update($this->remoteId, ['active' => (bool) $this->enabled]);
+            } catch (\Throwable $e) {
+                Craft::warning('Status van flipbook '.$this->id.' niet doorgegeven aan de dienst: '.$e->getMessage(), __METHOD__);
+            }
+        }
         if (! $this->propagating) {
             Db::upsert('{{%flipbook_flipbooks}}', [
                 'id' => $this->id,
@@ -312,14 +331,40 @@ class Flipbook extends Element
 
     public function afterDelete()
     {
-        if ($this->hardDelete && $this->remoteId) {
+        // Gone from the CMS (also when moved to the trash) = gone from the service. Restoring uploads it again.
+        if ($this->remoteId) {
             try {
                 Plugin::getInstance()->api->delete($this->remoteId);
             } catch (\Throwable $e) {
                 Craft::warning('Flipbook '.$this->remoteId.' kon niet verwijderd worden op de dienst: '.$e->getMessage(), __METHOD__);
             }
+            Db::update('{{%flipbook_flipbooks}}', ['remoteId' => null, 'remoteStatus' => null, 'remoteVersion' => null, 'urls' => null], ['id' => $this->id], [], false);
+            $this->remoteId = null;
+            $this->remoteStatus = null;
         }
 
         parent::afterDelete();
+    }
+
+    public function afterRestore()
+    {
+        parent::afterRestore();
+        try {
+            Plugin::getInstance()->flipbooks->sync($this, true);
+        } catch (\Throwable $e) {
+            Craft::warning('Teruggezet flipbook '.$this->id.' kon niet opnieuw naar de dienst: '.$e->getMessage(), __METHOD__);
+        }
+    }
+
+    /** @var bool|null enabled before this save, to push a status change to the service */
+    private $wasEnabled;
+
+    public function beforeSave(bool $isNew): bool
+    {
+        if (! $isNew && $this->id) {
+            $this->wasEnabled = (bool) (new \craft\db\Query())->select('enabled')->from(\craft\db\Table::ELEMENTS)->where(['id' => $this->id])->scalar();
+        }
+
+        return parent::beforeSave($isNew);
     }
 }

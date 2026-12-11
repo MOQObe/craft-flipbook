@@ -43,6 +43,7 @@ JS;
         $payload = [
             'title' => $flipbook->title,
             'external_id' => 'craft:'.$flipbook->id,
+            'active' => (bool) $flipbook->enabled,
             'settings' => $this->overrides($flipbook->features, Flipbook::FEATURES),
             'branding' => $this->overrides($flipbook->branding, Flipbook::BRANDING),
         ];
@@ -165,7 +166,9 @@ JS;
         if ($mode === 'iframe') {
             Craft::$app->getView()->registerJs(self::FRAME_LISTENER_JS, \yii\web\View::POS_END, 'moqo-flipbook-listener');
             $style = 'width:100%;border:0;'.(isset($options['height']) ? 'height:'.$options['height'] : 'aspect-ratio:'.$this->aspectRatio($flipbook));
-            $src = $flipbook->getEmbedUrl().(isset($options['page']) ? '#p='.(int) $options['page'] : '');
+            // Version in the URL: a changed style or PDF shows without a hard refresh.
+            $version = substr(md5(Json::encode([$flipbook->remoteVersion, $flipbook->features, $flipbook->branding, $flipbook->dateUpdated ? $flipbook->dateUpdated->getTimestamp() : null])), 0, 8);
+            $src = $flipbook->getEmbedUrl().'?v='.$version.(isset($options['page']) ? '#p='.(int) $options['page'] : '');
 
             return Template::raw(Html::tag('iframe', '', [
                 'src' => $src,
