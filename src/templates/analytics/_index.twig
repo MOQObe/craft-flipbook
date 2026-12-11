@@ -216,6 +216,27 @@
             </section>
         </div>
 
+        <section class="fb-card">
+            <h2>{{ 'Klikken in het flipbook'|t('flipbook') }}</h2>
+            <p class="light smalltext">{{ "Links, paginasprongen en video's waarop lezers klikten."|t('flipbook') }}</p>
+            {% if r.clicks is defined and r.clicks|length %}
+                <table class="fb-bars">
+                    {% for c in r.clicks %}
+                        {% set t = c.target %}
+                        <tr>
+                            <th class="fb-url" title="{{ t }}">
+                                {% if t starts with 'page:' %}↪ {{ 'Naar pagina {n}'|t('flipbook', { n: t|slice(5) }) }}
+                                {% elseif t starts with 'mailto:' %}✉ {{ t|slice(7) }}
+                                {% elseif t starts with 'tel:' %}☎ {{ t|slice(4) }}
+                                {% else %}🔗 {{ t|replace('/^https?:\\/\\/(www\\.)?/', '') }}{% endif %}
+                            </th>
+                            <td class="fb-num">{{ c.count|number }}</td>
+                        </tr>
+                    {% endfor %}
+                </table>
+            {% else %}<p class="light">–</p>{% endif %}
+        </section>
+
         {% if not single %}
             <section class="fb-card">
                 <h2>{{ 'Per flipbook'|t('flipbook') }}</h2>
