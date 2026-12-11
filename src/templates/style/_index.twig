@@ -65,7 +65,6 @@
         <div class="flex flex-wrap" style="gap: 0 24px; align-items: flex-start;">
             {{ forms.textField({ label: 'Lijndikte slider (1-8 px)'|t('flipbook'), type: 'number', min: 1, max: 8, size: 6, id: 'branding-line_width', name: 'branding[line_width]', value: b.line_width ?? '', placeholder: d.line_width ?? '' }) }}
             {{ forms.textField({ label: 'Lijndikte iconen (1-3)'|t('flipbook'), type: 'number', min: 1, max: 3, step: 0.5, size: 6, id: 'branding-icon_stroke', name: 'branding[icon_stroke]', value: b.icon_stroke ?? '', placeholder: d.icon_stroke ?? '' }) }}
-            {{ forms.textField({ label: 'Afronding (0-24 px)'|t('flipbook'), type: 'number', min: 0, max: 24, size: 6, id: 'branding-radius', name: 'branding[radius]', value: b.radius ?? '', placeholder: d.radius ?? '' }) }}
         </div>
 
         <h2>{{ 'Lettertype'|t('flipbook') }}</h2>
