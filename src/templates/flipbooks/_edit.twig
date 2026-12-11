@@ -166,6 +166,24 @@
                     <div class="value"><a href="{{ flipbook.url }}" target="_blank" rel="noopener">{{ 'Bekijken'|t('flipbook') }}</a></div>
                 </div>
             {% endif %}
+            {% if flipbook.isReady %}
+                <div class="data">
+                    <h5 class="heading">{{ 'Weergaven'|t('flipbook') }}</h5>
+                    <div class="value">{{ flipbook.views|number }}</div>
+                </div>
+                <div class="data">
+                    <h5 class="heading">{{ 'Unieke bezoekers'|t('flipbook') }}</h5>
+                    <div class="value">{{ flipbook.uniqueVisitors|number }}</div>
+                </div>
+                <div class="data">
+                    <h5 class="heading">{{ 'Interacties'|t('flipbook') }}</h5>
+                    <div class="value">{{ flipbook.interactions|number }}</div>
+                </div>
+                <div class="data">
+                    <h5 class="heading">{{ 'Downloads'|t('flipbook') }}</h5>
+                    <div class="value">{{ flipbook.downloads|number }}</div>
+                </div>
+            {% endif %}
             {% if flipbook.error %}
                 <div class="data">
                     <h5 class="heading">{{ 'Fout'|t('flipbook') }}</h5>

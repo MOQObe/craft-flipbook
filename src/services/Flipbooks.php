@@ -16,6 +16,23 @@ use Twig\Markup;
 
 class Flipbooks extends Component
 {
+    /** Passes analytics events from flipbooks in iframes on to this page's GTM / GA4 / Matomo / Plausible. */
+    private const FRAME_LISTENER_JS = <<<'JS'
+window.addEventListener('message', function (e) {
+    var d = e.data;
+    if (!d || d.source !== 'moqo-flipbook' || typeof d.event !== 'string') { return; }
+    var p = d.params || {}, w = window;
+    try {
+        if (w.google_tag_manager || (Array.isArray(w.dataLayer) && typeof w.gtag !== 'function')) {
+            (w.dataLayer = w.dataLayer || []).push(Object.assign({ event: d.event }, p));
+        } else if (typeof w.gtag === 'function') { w.gtag('event', d.event, p); }
+        if (Array.isArray(w._paq)) { w._paq.push(['trackEvent', 'Flipbook', d.event.replace('flipbook_', ''), p.flipbook_title, p.page]); }
+        if (typeof w.plausible === 'function') { w.plausible(d.event, { props: p }); }
+        if (w.fathom && typeof w.fathom.trackEvent === 'function') { w.fathom.trackEvent(d.event); }
+    } catch (err) {}
+});
+JS;
+
     /**
      * Send the flipbook to the service: upload the PDF the first time, replace it when the asset changed,
      * and always push title, features and branding.
@@ -59,6 +76,33 @@ class Flipbooks extends Component
         }
 
         $this->store($flipbook);
+    }
+
+    /** Copy views, visitors, interactions and downloads from the service (at most every 5 minutes). */
+    public function refreshStats(bool $force = false): void
+    {
+        $cache = Craft::$app->getCache();
+        if (! $force && $cache->get('flipbook-stats')) {
+            return;
+        }
+        $cache->set('flipbook-stats', 1, 300);
+        try {
+            $totals = Plugin::getInstance()->api->stats();
+        } catch (\Throwable $e) {
+            Craft::warning('Flipbook-statistieken niet opgehaald: '.$e->getMessage(), __METHOD__);
+
+            return;
+        }
+        $now = Db::prepareDateForDb(new \DateTime());
+        foreach ($totals as $remoteId => $t) {
+            Db::update('{{%flipbook_flipbooks}}', [
+                'views' => (int) ($t['views'] ?? 0),
+                'uniqueVisitors' => (int) ($t['unique_visitors'] ?? 0),
+                'interactions' => (int) ($t['interactions'] ?? 0),
+                'downloads' => (int) ($t['downloads'] ?? 0),
+                'statsUpdatedAt' => $now,
+            ], ['remoteId' => $remoteId], [], false);
+        }
     }
 
     public function refresh(Flipbook $flipbook)
@@ -119,6 +163,7 @@ class Flipbooks extends Component
         }
 
         if ($mode === 'iframe') {
+            Craft::$app->getView()->registerJs(self::FRAME_LISTENER_JS, \yii\web\View::POS_END, 'moqo-flipbook-listener');
             $style = 'width:100%;border:0;'.(isset($options['height']) ? 'height:'.$options['height'] : 'aspect-ratio:'.$this->aspectRatio($flipbook));
             $src = $flipbook->getEmbedUrl().(isset($options['page']) ? '#p='.(int) $options['page'] : '');
 
@@ -143,6 +188,7 @@ class Flipbooks extends Component
             'height' => $options['height'] ?? null,
             'fit' => ! empty($options['fit']) ? true : null,
             'deeplink' => ! empty($options['deeplink']) ? true : null,
+            'download-url' => $flipbook->getDownloadUrl(),
             'data-nosnippet' => true,
         ];
 

@@ -16,6 +16,12 @@ class FlipbookVariable
         return $query;
     }
 
+    /** Refresh the statistics from the service (cached for 5 minutes). */
+    public function refreshStats(): void
+    {
+        \moqo\flipbook\Plugin::getInstance()->flipbooks->refreshStats();
+    }
+
     /** URL of the viewer web component script. */
     public function viewerScriptUrl(): string
     {

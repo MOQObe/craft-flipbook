@@ -77,6 +77,22 @@ class Api extends Component
         return $this->request('DELETE', 'site/font');
     }
 
+    /** Totals per flipbook id: views, unique_visitors, interactions, downloads. */
+    public function stats(): array
+    {
+        return $this->request('GET', 'stats');
+    }
+
+    /** Count an event that happened on this site (e.g. a download). */
+    public function event(string $remoteId, string $type, $ip = null, $userAgent = null): array
+    {
+        return $this->request('POST', 'flipbooks/'.$remoteId.'/events', ['json' => [
+            'type' => $type,
+            'ip' => $ip,
+            'user_agent' => $userAgent,
+        ]]);
+    }
+
     private function multipart(string $pdfPath, string $filename, array $data): array
     {
         $parts = [['name' => 'file', 'contents' => fopen($pdfPath, 'rb'), 'filename' => $filename, 'headers' => ['Content-Type' => 'application/pdf']]];

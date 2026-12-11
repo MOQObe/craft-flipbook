@@ -48,6 +48,19 @@ class Flipbook extends Element
     /** @var mixed */
     public $syncedAt;
 
+    /** @var int */
+    public $views = 0;
+
+    /** @var int */
+    public $uniqueVisitors = 0;
+
+    /** @var int */
+    public $interactions = 0;
+
+    /** @var int */
+    public $downloads = 0;
+
+
     public static function displayName(): string
     {
         return Craft::t('flipbook', 'Flipbook');
@@ -128,6 +141,10 @@ class Flipbook extends Element
             'asset' => ['label' => Craft::t('flipbook', 'PDF')],
             'uri' => ['label' => Craft::t('app', 'URI')],
             'link' => ['label' => Craft::t('app', 'Link'), 'icon' => 'world'],
+            'views' => ['label' => Craft::t('flipbook', 'Weergaven')],
+            'uniqueVisitors' => ['label' => Craft::t('flipbook', 'Unieke bezoekers')],
+            'interactions' => ['label' => Craft::t('flipbook', 'Interacties')],
+            'downloads' => ['label' => Craft::t('flipbook', 'Downloads')],
             'dateCreated' => ['label' => Craft::t('app', 'Date Created')],
             'dateUpdated' => ['label' => Craft::t('app', 'Date Updated')],
         ];
@@ -135,13 +152,17 @@ class Flipbook extends Element
 
     protected static function defineDefaultTableAttributes(string $source): array
     {
-        return ['remoteStatus', 'pageCount', 'asset', 'link', 'dateCreated'];
+        return ['remoteStatus', 'views', 'uniqueVisitors', 'interactions', 'downloads', 'link', 'dateCreated'];
     }
 
     protected static function defineSortOptions(): array
     {
         return [
             'title' => Craft::t('app', 'Title'),
+            'flipbook_flipbooks.views' => Craft::t('flipbook', 'Weergaven'),
+            'flipbook_flipbooks.uniqueVisitors' => Craft::t('flipbook', 'Unieke bezoekers'),
+            'flipbook_flipbooks.interactions' => Craft::t('flipbook', 'Interacties'),
+            'flipbook_flipbooks.downloads' => Craft::t('flipbook', 'Downloads'),
             'elements.dateCreated' => Craft::t('app', 'Date Created'),
             'elements.dateUpdated' => Craft::t('app', 'Date Updated'),
         ];
@@ -154,6 +175,11 @@ class Flipbook extends Element
                 return $this->statusLabelHtml();
             case 'pageCount':
                 return $this->pageCount ? (string) $this->pageCount : '';
+            case 'views':
+            case 'uniqueVisitors':
+            case 'interactions':
+            case 'downloads':
+                return Craft::$app->getFormatter()->asInteger((int) $this->$attribute);
             case 'asset':
                 $asset = $this->getAsset();
 
@@ -252,6 +278,12 @@ class Flipbook extends Element
      *     {{ flipbook.render() }}
      *     {{ flipbook.render({ mode: 'iframe' }) }}
      */
+    /** Download of the PDF via this site; counted on the service. 404 when downloads are off for this flipbook. */
+    public function getDownloadUrl(): string
+    {
+        return UrlHelper::siteUrl('flipbook-download/'.$this->id);
+    }
+
     public function render(array $options = []): Markup
     {
         return Plugin::getInstance()->flipbooks->render($this, $options);
