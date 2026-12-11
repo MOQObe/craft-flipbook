@@ -1,6 +1,6 @@
 {
   "name": "moqo/craft-flipbook",
-  "description": "Flipbooks van PDF-assets via flipbook.moqo.be, als herbruikbaar element met eigen URL.",
+  "description": "Flipbooks van PDF-assets, als herbruikbaar element met eigen URL.",
   "type": "craft-plugin",
   "license": "proprietary",
   "require": {

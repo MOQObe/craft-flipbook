@@ -30,7 +30,7 @@ In `.env`:
 FLIPBOOK_API_KEY=fb_...        # sleutel van deze klant op flipbook.moqo.be (php artisan flipbook:site "Klant")
 ```
 
-Daarna in **Instellingen → Plugins → MOQO Flipbook**: URL van de dienst (`https://flipbook.moqo.be`), API-sleutel `$FLIPBOOK_API_KEY`, URI-formaat en eventueel een eigen template.
+Daarna in **Instellingen → Plugins → MOQO Flipbook**: API-sleutel `$FLIPBOOK_API_KEY`, URI-formaat en eventueel een eigen template. De URL van de dienst staat bewust niet in het CP (klanten zien hem niet); standaard `https://flipbook.moqo.be`, overschrijven kan met `FLIPBOOK_API_URL` in `.env`.
 
 ## Niet vindbaar voor zoekmachines en AI
 

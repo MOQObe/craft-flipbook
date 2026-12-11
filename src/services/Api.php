@@ -10,7 +10,7 @@ use moqo\flipbook\Plugin;
 use RuntimeException;
 
 /**
- * Thin client for the flipbook.moqo.be API (v1).
+ * Thin client for the central flipbook API (v1).
  */
 class Api extends Component
 {
@@ -127,6 +127,8 @@ class Api extends Component
             if (! empty($body['errors'])) {
                 $message .= ' '.implode(' ', array_merge(...array_values($body['errors'])));
             }
+            $base = $settings->getApiUrl();
+            $message = str_ireplace([$base, (string) parse_url($base, PHP_URL_HOST)], 'flipbookdienst', $message);
             throw new RuntimeException('Flipbook-API: '.$message, $e->getCode(), $e);
         }
 

@@ -1,17 +1,6 @@
 {% import '_includes/forms' as forms %}
 
 {{ forms.autosuggestField({
-    label: 'URL van de flipbookdienst'|t('flipbook'),
-    instructions: 'Meestal https://flipbook.moqo.be.'|t('flipbook'),
-    id: 'apiUrl',
-    name: 'apiUrl',
-    value: settings.apiUrl,
-    suggestEnvVars: true,
-    required: true,
-    errors: settings.getErrors('apiUrl'),
-}) }}
-
-{{ forms.autosuggestField({
     label: 'API-sleutel'|t('flipbook'),
     instructions: 'De sleutel van deze klant op de flipbookdienst. Zet hem in .env (bv. FLIPBOOK_API_KEY) en kies hier $FLIPBOOK_API_KEY.'|t('flipbook'),
     id: 'apiKey',

@@ -22,6 +22,12 @@ class FlipbookVariable
         return $query;
     }
 
+    /** URL of the viewer web component script. */
+    public function viewerScriptUrl(): string
+    {
+        return \moqo\flipbook\Plugin::getInstance()->api->viewerScriptUrl();
+    }
+
     public function render(?Flipbook $flipbook, array $options = []): ?Markup
     {
         return $flipbook?->render($options);
